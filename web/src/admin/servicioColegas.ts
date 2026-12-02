@@ -211,3 +211,47 @@ export function describirEvento(a: EventoActividad): string {
     case "ver_categoria": return a.detalle?.categoria === "comercios" ? "Entró a Locales / oficinas" : "Entró a Terceros";
   }
 }
+
+// ---------------------------------------------------------------- contactos con desarrollos (02/12/2026)
+
+/** Qué colega tiene contacto con qué desarrollo (para pedirle listas de precios, etc.). Privado. */
+export interface ContactoDesarrollo {
+  id: string;
+  colega_id: string;
+  /** Uno de nuestros desarrollos, o null si es «otro». */
+  desarrollo_id: string | null;
+  /** Nombre de otro desarrollo / desarrollista que no está en la página. */
+  otro: string;
+  /** Con quién habla el colega allá. */
+  contacto: string;
+  notas: string;
+  /** Última vez que le pedimos la lista («AAAA-MM-DD»). */
+  ultimo_pedido: string | null;
+  creado_en: string;
+}
+
+export type DatosContacto = Omit<ContactoDesarrollo, "id" | "creado_en"> & { id?: string };
+
+export async function listarContactos(): Promise<ContactoDesarrollo[]> {
+  return revisar(await sb().from("contactos_desarrollo").select("id,colega_id,desarrollo_id,otro,contacto,notas,ultimo_pedido,creado_en")
+    .order("creado_en")) as ContactoDesarrollo[];
+}
+
+export async function guardarContacto(c: DatosContacto): Promise<void> {
+  const datos = {
+    colega_id: c.colega_id, desarrollo_id: c.desarrollo_id || null, otro: c.desarrollo_id ? "" : c.otro.trim(),
+    contacto: c.contacto.trim(), notas: c.notas.trim(), ultimo_pedido: c.ultimo_pedido || null,
+  };
+  if (!datos.colega_id) throw new ErrorPanel("Elegí el colega.");
+  if (!datos.desarrollo_id && !datos.otro) throw new ErrorPanel("Elegí el desarrollo o escribí cuál es.");
+  if (c.id) revisar(await sb().from("contactos_desarrollo").update(datos).eq("id", c.id).select("id").single());
+  else revisar(await sb().from("contactos_desarrollo").insert(datos).select("id").single());
+}
+
+export async function borrarContacto(id: string): Promise<void> {
+  revisar(await sb().from("contactos_desarrollo").delete().eq("id", id));
+}
+
+export async function marcarPedido(id: string, fecha: string): Promise<void> {
+  revisar(await sb().from("contactos_desarrollo").update({ ultimo_pedido: fecha }).eq("id", id).select("id").single());
+}

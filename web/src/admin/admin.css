@@ -413,3 +413,18 @@ a.adm-chip { text-decoration: none; }
 .adm-col-zf { margin-top: 4px; font-size: 13px; align-items: center; }
 .adm-col-zf input { margin-top: 0; }
 .adm-col-zf small { font-size: 12px; color: var(--humo); }
+
+/* ---------- Colegas → Contactos con desarrollos (02/12/2026) ---------- */
+.adm-ct-form { display: grid; gap: 14px; margin-bottom: 6px; }
+.adm-ct-form select { font: inherit; padding: 9px 10px; border: 1px solid var(--linea); background: #fff; }
+.adm-ct-grupo { gap: 12px; border-top-color: var(--rojo); }
+.adm-ct-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.adm-ct-cab h3, .adm-ct-sin-tit { margin: 0; font-size: 17px; font-weight: 500; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.adm-ct-sub { display: block; font-size: 12px; color: var(--humo); }
+.adm-ct-notas { max-width: 32ch; white-space: pre-line; font-size: 13.5px; }
+.adm-ct-tabla td { vertical-align: top; }
+.adm-ct-sin { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.adm-ct-filtro { display: inline-flex; align-items: center; gap: 6px; }
+.adm-ct-filtro button { border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; color: inherit; }
+.adm-vacio-caja { background: #fff; border: 1px solid var(--linea); padding: 28px; text-align: center; }
+.adm-com td.adm-com-medio:first-child { min-width: 170px; }

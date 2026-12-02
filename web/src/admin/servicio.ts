@@ -434,7 +434,7 @@ export async function descargarRespaldo(): Promise<void> {
   const datos = revisar(await sb().rpc("exportar_todo")) as Record<string, unknown>;
   // Colegas y seguimiento comercial (reuniones, visitas, ventas…): también van en el respaldo.
   const seguimiento: Record<string, unknown> = {};
-  for (const tabla of ["colegas", "reuniones", "consultas", "visitas", "operaciones", "pendientes"]) {
+  for (const tabla of ["colegas", "reuniones", "consultas", "visitas", "operaciones", "pendientes", "contactos_desarrollo"]) {
     const r = await sb().from(tabla).select("*").order("creado_en");
     if (!r.error) seguimiento[tabla] = r.data;
   }
