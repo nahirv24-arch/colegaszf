@@ -175,7 +175,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (`TablaComerciosPanel`) y página (`TablaComercios`) ya no muestran Operación en Terceros (el dato sigue guardado);
   Locales/oficinas no cambia. El CSV acepta la columna «Antigüedad». Lo de antigüedad aparece en la página recién al
   tocar «Publicar tabla».
-- **Mapa para clientes `/mapa` (02/12, hecho en PRUEBA, falta OK para producción):** migración
+- **Mapa para clientes `/mapa` (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; respaldo previo `respaldos/exportacion-2026-12-02T22-56-29-312Z.json`; link https://colegaszf.pages.dev/mapa):** migración
   `20261202160000_mapa_publico.sql` (solo agrega la función `mapa_publico()`, sin iniciar sesión: nombre, dirección,
   posesión, portada y ubicación de lo publicado, más el logo; nada de unidades, precios ni archivos). Página
   `paginas/PaginaMapa.tsx` (fuera de `ProveedorCuenta`: sin menú, sin pie con contactos, `noindex`).
