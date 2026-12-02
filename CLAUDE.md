@@ -158,11 +158,11 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   afuera (sin los de ZF) / Solo los de ZF / Todos», por defecto «de afuera», recordado en la compu (`filtroGrupo` en
   `servicioColegas.ts`; lo que no tiene colega cuenta como de afuera). «Contactos con desarrollos»: para elegir aparecen
   solo los marcados «Es de ZF»; «Pedir lista» les escribe a ellos («¿Me podrás conseguir la lista…?»).
-- **Link de la lista en Contactos (02/12, hecho en PRUEBA, falta OK para producción):** migración
+- **Link de la lista en Contactos (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; respaldo previo `respaldos/exportacion-2026-12-02T16-33-04-545Z.json`):** migración
   `20261202140000_contactos_link_lista.sql` (solo agrega `contactos_desarrollo.link`, http/https; `colega_id` pasa a
   opcional si hay link). Panel: campo «Link de la lista actualizada», botón «Abrir lista ↗» (anota la fecha en
   «Última vez»). Para producción: respaldo → migración → comparar → `main`.
-- **Contactos pasa a Desarrollos (02/12, hecho en PRUEBA, falta OK para producción junto con el link):** migración
+- **Contactos pasa a Desarrollos (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir):** migración
   `20261202150000_contactos_orden.sql` (solo agrega `orden`). Ahora es Panel → Desarrollos → pestaña «Contactos»
   (`/admin/desarrollos/contactos`; el link viejo `/admin/colegas/contactos` redirige). Tabla compacta: una fila por
   desarrollo con las personas en orden (tocar un nombre = WhatsApp «Pedir lista» y anota la fecha), «Abrir lista»,
