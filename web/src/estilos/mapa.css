@@ -60,3 +60,17 @@
   .mapa-lista li button.activo{border-bottom-color:var(--rojo)}
   .mapa-lista .ml-dir{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* ---------- /mapa: el mapa solo, para pasárselo a un cliente (02/12/2026) ---------- */
+.pag-mapa{min-height:100vh;display:flex;flex-direction:column;background:var(--papel)}
+.pm-barra{height:68px;background:#fff;box-shadow:0 1px 0 var(--linea)}
+.pm-barra .pm-in{height:100%;display:flex;align-items:center}
+.pm-barra img{height:34px;width:auto;display:block;filter:invert(1) brightness(.25)}
+.pm-barra b{font-weight:500;font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--tinta)}
+.pm-cuerpo{flex:1;padding-top:44px;padding-bottom:48px}
+.pm-cuerpo .cabecera{margin-bottom:28px;gap:12px}
+.pm-cuerpo h1{margin:0;font-weight:300;font-size:clamp(26px,3.2vw,38px);line-height:1.15;color:var(--tinta)}
+.pm-pie{padding-top:18px;padding-bottom:22px;border-top:1px solid var(--linea);font-size:12.5px;color:var(--humo)}
+@media (min-width:861px){.pag-mapa .mapa-zf,.pag-mapa .mapa-lienzo{min-height:min(640px,calc(100vh - 300px))}
+  .pag-mapa .mapa-lista{max-height:min(640px,calc(100vh - 300px))}}
+@media (max-width:760px){.pm-barra{height:58px}.pm-barra img{height:29px}.pm-cuerpo{padding-top:28px}}

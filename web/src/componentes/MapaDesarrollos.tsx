@@ -2,16 +2,19 @@
  * Mapa del inicio con un pin por desarrollo (27/11/2026). Se carga aparte (React.lazy) para que
  * el inicio no pese más: Leaflet + mapa de OpenStreetMap.
  * Junto al mapa, la lista de desarrollos: al tocar uno, el mapa va a su pin y abre su ficha.
+ * También se usa en /mapa (PaginaMapa, 02/12/2026): el mapa solo, para pasárselo a un cliente.
  */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
-import { useMedio } from "../servicios/contexto";
-import type { Desarrollo } from "../tipos/datos";
 
 export interface PuntoMapa {
-  readonly e: Desarrollo;
   readonly id: string;
+  readonly nombre: string;
+  readonly direccion: string;
+  readonly posesion: string;
+  /** Dirección de la foto de portada (null si no tiene). */
+  readonly foto: string | null;
   readonly lat: number;
   readonly lng: number;
 }
@@ -25,7 +28,7 @@ const PIN = (activo: boolean) => L.divIcon({
 });
 
 /** Arma la ficha del pin con elementos (nunca con HTML armado a partir de textos cargados). */
-function ficha(p: PuntoMapa, foto: string | null): HTMLElement {
+function ficha(p: PuntoMapa, conMaterial: boolean): HTMLElement {
   const el = (tag: string, clase: string, texto?: string) => {
     const n = document.createElement(tag);
     n.className = clase;
@@ -33,36 +36,37 @@ function ficha(p: PuntoMapa, foto: string | null): HTMLElement {
     return n;
   };
   const caja = el("div", "pin-ficha");
-  if (foto) {
+  if (p.foto) {
     const img = document.createElement("img");
-    img.src = foto; img.alt = ""; img.className = "pf-foto";
+    img.src = p.foto; img.alt = ""; img.className = "pf-foto";
     caja.append(img);
   }
-  caja.append(el("div", "pf-nom", p.e.nombre));
-  caja.append(el("div", "pf-pos", `Posesión: ${p.e.posesion || "a confirmar"}`));
-  if (p.e.direccion) caja.append(el("div", "pf-dir", p.e.direccion));
+  caja.append(el("div", "pf-nom", p.nombre));
+  caja.append(el("div", "pf-pos", `Posesión: ${p.posesion || "a confirmar"}`));
+  if (p.direccion) caja.append(el("div", "pf-dir", p.direccion));
   const acciones = el("div", "pf-acc");
-  const ver = el("a", "pf-ver", "Ver material →") as HTMLAnchorElement;
-  ver.href = `#${p.id}`;
+  if (conMaterial) {
+    const ver = el("a", "pf-ver", "Ver material →") as HTMLAnchorElement;
+    ver.href = `#${p.id}`;
+    acciones.append(ver);
+  }
   const ir = el("a", "pf-ir", "Cómo llegar") as HTMLAnchorElement;
   ir.href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   ir.target = "_blank"; ir.rel = "noopener noreferrer";
-  acciones.append(ver, ir);
+  acciones.append(ir);
   caja.append(acciones);
   return caja;
 }
 
 const limites = (puntos: readonly PuntoMapa[]) => L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number]));
 
-export default function MapaDesarrollos({ puntos }: { readonly puntos: readonly PuntoMapa[] }) {
+/** conMaterial = false en el mapa para clientes (/mapa): la ficha del pin no tiene «Ver material». */
+export default function MapaDesarrollos({ puntos, conMaterial = true }: { readonly puntos: readonly PuntoMapa[]; readonly conMaterial?: boolean }) {
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const marcas = useRef(new Map<string, L.Marker>());
   const [activo, setActivo] = useState<string | null>(null);
   const [aviso, setAviso] = useState(true);
-  const medio = useMedio();
-  const medioRef = useRef(medio);
-  medioRef.current = medio;
 
   useEffect(() => {
     const nodo = caja.current;
@@ -90,9 +94,9 @@ export default function MapaDesarrollos({ puntos }: { readonly puntos: readonly 
     nodo.addEventListener("touchstart", dosDedos, { passive: true });
 
     for (const p of puntos) {
-      const mk = L.marker([p.lat, p.lng], { icon: PIN(false), title: p.e.nombre, alt: p.e.nombre, riseOnHover: true })
+      const mk = L.marker([p.lat, p.lng], { icon: PIN(false), title: p.nombre, alt: p.nombre, riseOnHover: true })
         .addTo(m)
-        .bindPopup(() => ficha(p, p.e.portada ? medioRef.current(p.e.portada).src : null), {
+        .bindPopup(() => ficha(p, conMaterial), {
           maxWidth: 260, minWidth: 220, autoPanPadding: [24, 24], className: "pin-popup",
         });
       mk.on("popupopen", () => { mk.setIcon(PIN(true)); mk.setZIndexOffset(1000); setActivo(p.id); activar(); });
@@ -110,7 +114,7 @@ export default function MapaDesarrollos({ puntos }: { readonly puntos: readonly 
       mapa.current = null;
       lista.clear();
     };
-  }, [puntos]);
+  }, [puntos, conMaterial]);
 
   // La lista acompaña al pin elegido (en el celular es una tira que se desliza)
   const lista = useRef<HTMLUListElement>(null);
@@ -151,8 +155,8 @@ export default function MapaDesarrollos({ puntos }: { readonly puntos: readonly 
           {puntos.map((p) => (
             <li key={p.id}>
               <button type="button" className={activo === p.id ? "activo" : undefined} aria-pressed={activo === p.id} onClick={() => ir(p)}>
-                <span className="ml-nom">{p.e.nombre}</span>
-                {p.e.direccion ? <span className="ml-dir">{p.e.direccion}</span> : null}
+                <span className="ml-nom">{p.nombre}</span>
+                {p.direccion ? <span className="ml-dir">{p.direccion}</span> : null}
               </button>
             </li>
           ))}

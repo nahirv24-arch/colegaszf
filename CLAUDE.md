@@ -175,6 +175,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (`TablaComerciosPanel`) y página (`TablaComercios`) ya no muestran Operación en Terceros (el dato sigue guardado);
   Locales/oficinas no cambia. El CSV acepta la columna «Antigüedad». Lo de antigüedad aparece en la página recién al
   tocar «Publicar tabla».
+- **Mapa para clientes `/mapa` (02/12, hecho en PRUEBA, falta OK para producción):** migración
+  `20261202160000_mapa_publico.sql` (solo agrega la función `mapa_publico()`, sin iniciar sesión: nombre, dirección,
+  posesión, portada y ubicación de lo publicado, más el logo; nada de unidades, precios ni archivos). Página
+  `paginas/PaginaMapa.tsx` (fuera de `ProveedorCuenta`: sin menú, sin pie con contactos, `noindex`).
+  `MapaDesarrollos` ahora recibe los puntos ya armados (`nombre`, `direccion`, `posesion`, `foto`) y `conMaterial`
+  (en `/mapa` la ficha del pin no tiene «Ver material»). Para producción: respaldo → migración → `main`.
 - **Locales / oficinas: sin «Operación», con «En renta» (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `renta` («Sí» / «No» / vacío) va en `propiedades.detalles`; en el panel y en la página va después de «m² totales».
   El dato de operación sigue guardado. El CSV acepta la columna «Renta» / «En renta» / «Alquilado». Aparece en la página

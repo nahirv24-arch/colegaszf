@@ -1,8 +1,9 @@
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, useRef } from "react";
 import { Categorias } from "../componentes/Categorias";
 import { Pie } from "../componentes/Pie";
 import { Portada } from "../componentes/Portada";
 import { TarjetaDesarrollo } from "../componentes/TarjetaDesarrollo";
+import { useMedio } from "../servicios/contexto";
 import type { ContenidoPublico } from "../servicios";
 import { idDe } from "../utilidades/orden";
 import { fecha } from "../utilidades/textos";
@@ -14,10 +15,13 @@ const MapaDesarrollos = lazy(() => import("../componentes/MapaDesarrollos"));
 export function Inicio({ contenido }: { readonly contenido: ContenidoPublico }) {
   const { sitio, logo } = contenido;
   const lista = sitio.emprendimientos.filter((e) => e.publicado !== false);
+  // useMedio da una función nueva en cada dibujo: se guarda aparte para no rearmar el mapa cada vez.
+  const medio = useRef(useMedio());
   const puntos = useMemo(() => sitio.emprendimientos.flatMap((e, i) => {
     const u = e.ubicacion;
     return e.publicado !== false && u && Number.isFinite(u.lat) && Number.isFinite(u.lng)
-      ? [{ e, id: idDe(e, i), lat: u.lat, lng: u.lng }] : [];
+      ? [{ id: idDe(e, i), nombre: e.nombre, direccion: e.direccion, posesion: e.posesion,
+          foto: e.portada ? medio.current(e.portada).src : null, lat: u.lat, lng: u.lng }] : [];
   }), [sitio.emprendimientos]);
   return (
     <>
