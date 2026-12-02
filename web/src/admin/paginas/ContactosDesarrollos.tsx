@@ -1,5 +1,5 @@
 /**
- * Panel → Colegas → «Contactos con desarrollos» (02/12/2026): qué colega tiene contacto con qué
+ * Panel → Colegas → «Contactos con desarrollos» (02/12/2026): quién del equipo de ZF tiene contacto con qué
  * desarrollo (o desarrollista), agrupado por desarrollo, con un botón para pedirle la lista de
  * precios nueva por WhatsApp. Privado: solo la administración.
  */
@@ -35,6 +35,8 @@ export function ContactosDesarrollos() {
   const datos = carga.datos;
   const colegas = useMemo(() => new Map((datos?.colegas ?? []).map((c) => [c.id, c])), [datos]);
   const nombresDes = useMemo(() => new Map((datos?.desarrollos ?? []).map((d) => [d.id, d.nombre])), [datos]);
+  // Para elegir: solo el equipo de ZF (los marcados «Es de ZF» en Colegas).
+  const equipo = useMemo(() => (datos?.colegas ?? []).filter((c) => c.de_zf), [datos]);
 
   const grupos = useMemo<Grupo[]>(() => {
     if (!datos) return [];
@@ -73,7 +75,7 @@ export function ContactosDesarrollos() {
   const pedir = async (c: ContactoDesarrollo, nombreDes: string, wa: string) => {
     const col = colegas.get(c.colega_id);
     const nombre = (col?.nombre_apellido ?? "").split(/\s+/)[0] ?? "";
-    const texto = `Hola${nombre ? ` ${nombre}` : ""}, ¿cómo estás? Te escribo de ZF Propiedades. ¿Me podrás pasar la lista de precios actualizada de ${nombreDes}? ¡Muchas gracias!`;
+    const texto = `Hola${nombre ? ` ${nombre}` : ""}! ¿Me podrás conseguir la lista de precios actualizada de ${nombreDes}${c.contacto ? ` (con ${c.contacto})` : ""}? ¡Gracias!`;
     window.open(`${wa}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     try { await marcarPedido(c.id, hoyISO()); avisar("ok", "Se abrió WhatsApp con el mensaje listo. Quedó anotado que se lo pediste hoy."); carga.recargar(); }
     catch (e) { avisar("error", mensajeError(e)); }
@@ -96,38 +98,38 @@ export function ContactosDesarrollos() {
   return (
     <div className="adm-pagina">
       <PestanasColegas />
-      <p className="adm-intro">Anotá qué colega tiene contacto con qué desarrollo (o desarrollista), para saber a quién pedirle,
+      <p className="adm-intro">Anotá quién del <b>equipo de ZF</b> tiene contacto con qué desarrollo (o desarrollista), para saber a quién pedirle,
         por ejemplo, la <b>lista de precios nueva</b>. «Pedir lista» abre WhatsApp con el mensaje listo y anota la fecha.
         <b> Es privado:</b> solo se ve en este panel.</p>
 
       <div className="adm-barra adm-com-barra">
         <div className="adm-com-acc">
           <label className="adm-buscar"><span className="adm-sr">Buscar</span>
-            <input type="search" placeholder="Buscar por desarrollo, colega o contacto…" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></label>
+            <input type="search" placeholder="Buscar por desarrollo, persona o contacto…" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></label>
           {colegaFiltro ? (
             <span className="adm-chip gris adm-ct-filtro">Solo {colegaFiltro.nombre_apellido}
               <button type="button" aria-label="Ver todos" onClick={() => setParams({})}>×</button></span>
           ) : <span className="adm-ayuda">{total} {total === 1 ? "contacto anotado" : "contactos anotados"}</span>}
         </div>
         <div className="adm-com-acc">
-          <button type="button" className="adm-btn primario" onClick={() => setEditando(nuevo())} disabled={!datos.colegas.length}
-                  title={!datos.colegas.length ? "Primero cargá colegas en la pestaña «Colegas»" : undefined}>+ Agregar contacto</button>
+          <button type="button" className="adm-btn primario" onClick={() => setEditando(nuevo())} disabled={!equipo.length}
+                  title={!equipo.length ? "Primero marcá «Es de ZF» en la pestaña «Colegas»" : undefined}>+ Agregar contacto</button>
         </div>
       </div>
 
       {!grupos.length ? (
         <div className="adm-vacio-caja adm-ayuda">
-          {total ? "Nada coincide con la búsqueda." : <>Todavía no anotaste contactos. Tocá «+ Agregar contacto»: elegís el colega, el desarrollo y con quién habla.</>}
+          {total ? "Nada coincide con la búsqueda." : <>Todavía no anotaste contactos. Tocá «+ Agregar contacto»: elegís quién de ZF, el desarrollo y con quién habla.</>}
         </div>
       ) : grupos.map((g) => (
         <section key={g.clave} className="adm-tarjeta adm-ct-grupo">
           <div className="adm-ct-cab">
             <h3>{g.nombre} {!g.nuestro ? <span className="adm-chip gris">No está en la página</span> : null}</h3>
-            <span className="adm-ayuda">{g.filas.length} {g.filas.length === 1 ? "colega" : "colegas"}</span>
+            <span className="adm-ayuda">{g.filas.length} {g.filas.length === 1 ? "persona" : "personas"}</span>
           </div>
           <div className="adm-tabla-caja">
             <table className="adm-tabla adm-ct-tabla">
-              <thead><tr><th>Colega</th><th>Su contacto allá</th><th>Notas</th><th>Último pedido</th><th aria-label="Acciones" /></tr></thead>
+              <thead><tr><th>De ZF</th><th>Su contacto allá</th><th>Notas</th><th>Último pedido</th><th aria-label="Acciones" /></tr></thead>
               <tbody>
                 {g.filas.map((c) => {
                   const col: Colega | undefined = colegas.get(c.colega_id);
@@ -152,7 +154,7 @@ export function ContactosDesarrollos() {
           </div>
           <div className="adm-acciones izq">
             <button type="button" className="adm-btn chico" onClick={() => setEditando(g.nuestro ? nuevo(g.clave.slice(2)) : { ...nuevo(), otro: g.nombre })}>
-              + Otro colega con contacto acá</button>
+              + Otra persona con contacto acá</button>
           </div>
         </section>
       ))}
@@ -162,20 +164,20 @@ export function ContactosDesarrollos() {
           <h3 className="adm-ct-sin-tit">Desarrollos sin ningún contacto anotado</h3>
           <div className="adm-ct-sin">
             {sinContacto.map((d) => (
-              <button key={d.id} type="button" className="adm-btn chico" onClick={() => setEditando(nuevo(d.id))} disabled={!datos.colegas.length}>+ {d.nombre}</button>
+              <button key={d.id} type="button" className="adm-btn chico" onClick={() => setEditando(nuevo(d.id))} disabled={!equipo.length}>+ {d.nombre}</button>
             ))}
           </div>
         </section>
       ) : null}
 
-      <FormContacto fila={editando} colegas={datos.colegas} desarrollos={datos.desarrollos}
+      <FormContacto fila={editando} colegas={equipo} todos={datos.colegas} desarrollos={datos.desarrollos}
                     onCerrar={() => setEditando(null)} onGuardado={() => { setEditando(null); carga.recargar(); }} />
     </div>
   );
 }
 
-function FormContacto({ fila, colegas, desarrollos, onCerrar, onGuardado }: {
-  readonly fila: DatosContacto | null; readonly colegas: readonly Colega[];
+function FormContacto({ fila, colegas: equipo, todos, desarrollos, onCerrar, onGuardado }: {
+  readonly fila: DatosContacto | null; readonly colegas: readonly Colega[]; readonly todos: readonly Colega[];
   readonly desarrollos: readonly { id: string; nombre: string }[];
   readonly onCerrar: () => void; readonly onGuardado: () => void;
 }) {
@@ -205,11 +207,13 @@ function FormContacto({ fila, colegas, desarrollos, onCerrar, onGuardado }: {
   return (
     <Modal titulo={f.id ? "Editar contacto" : "Agregar contacto"} abierta onCerrar={onCerrar} ancho={560}>
       <div className="adm-ct-form">
-        <label className="adm-campo"><span>Colega</span>
+        <label className="adm-campo"><span>Quién de ZF</span>
           <select value={f.colega_id} onChange={(e) => poner("colega_id", e.target.value)}>
             <option value="">Elegí…</option>
-            {colegas.map((c) => <option key={c.id} value={c.id}>{c.nombre_apellido}{c.inmobiliaria ? ` · ${c.inmobiliaria}` : ""}</option>)}
-          </select></label>
+            {[...equipo, ...todos.filter((c) => c.id === f.colega_id && !equipo.some((x) => x.id === c.id))]
+              .map((c) => <option key={c.id} value={c.id}>{c.nombre_apellido}</option>)}
+          </select>
+          <small>Aparecen los marcados «Es de ZF» en la pestaña Colegas.</small></label>
         <label className="adm-campo"><span>Tiene contacto con</span>
           <select value={eleccion} onChange={(e) => setEleccion(e.target.value)}>
             <option value="">Elegí…</option>

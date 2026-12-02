@@ -428,3 +428,5 @@ a.adm-chip { text-decoration: none; }
 .adm-ct-filtro button { border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; color: inherit; }
 .adm-vacio-caja { background: #fff; border: 1px solid var(--linea); padding: 28px; text-align: center; }
 .adm-com td.adm-com-medio:first-child { min-width: 170px; }
+.adm-com .adm-col-zf { display: flex; white-space: nowrap; margin-top: 6px; }
+.adm-com .adm-col-zf input { width: 16px; height: 16px; flex: none; padding: 0; }

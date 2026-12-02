@@ -255,3 +255,36 @@ export async function borrarContacto(id: string): Promise<void> {
 export async function marcarPedido(id: string, fecha: string): Promise<void> {
   revisar(await sb().from("contactos_desarrollo").update({ ultimo_pedido: fecha }).eq("id", id).select("id").single());
 }
+
+// ---------------------------------------------------------------- métricas: con o sin las cuentas de ZF (02/12/2026)
+
+export type GrupoColegas = "afuera" | "zf" | "todos";
+export const GRUPOS_COLEGAS: readonly (readonly [GrupoColegas, string])[] = [
+  ["afuera", "Colegas de afuera (sin los de ZF)"], ["zf", "Solo los de ZF"], ["todos", "Todos"],
+];
+const CLAVE_GRUPO = "zf-metricas-grupo";
+
+/** Qué colegas se miden en las métricas. Por defecto, los de afuera. Se recuerda en esta computadora. */
+export function leerGrupoGuardado(): GrupoColegas {
+  try {
+    const v = localStorage.getItem(CLAVE_GRUPO);
+    if (v === "afuera" || v === "zf" || v === "todos") return v;
+  } catch { /* sin almacenamiento */ }
+  return "afuera";
+}
+export function guardarGrupo(g: GrupoColegas): void {
+  try { localStorage.setItem(CLAVE_GRUPO, g); } catch { /* sin almacenamiento */ }
+}
+
+/**
+ * Devuelve si un registro (por el colega que tiene anotado) entra en el grupo elegido.
+ * Lo que no tiene colega (p. ej. una visita que vino por Instagram) cuenta como «de afuera».
+ */
+export function filtroGrupo(grupo: GrupoColegas, colegas: readonly { id: string; de_zf?: boolean }[]) {
+  const zf = new Set(colegas.filter((c) => c.de_zf).map((c) => c.id));
+  return {
+    cantidadZF: zf.size,
+    pasa: (id: string | null | undefined): boolean =>
+      grupo === "todos" ? true : grupo === "zf" ? !!id && zf.has(id) : !id || !zf.has(id),
+  };
+}
