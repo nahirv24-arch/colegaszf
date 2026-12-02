@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link } from "react-router";
 import { mensajeError } from "../servicio";
 import { COLEGA_VACIO, erroresColega, guardarColegas, linkWhatsapp, listarColegas, listarContactos, pausarAcceso, cambiarDeZF, aprobarColega, type Colega, type DatosColega } from "../servicioColegas";
 import { Cargando, ErrorCaja, fechaHora, useAvisos, useCarga, useConfirmar } from "../ui";
@@ -27,16 +27,6 @@ const nuevaClave = () => `c${++contador}`;
 const firma = (d: DatosColega) => JSON.stringify(d);
 const sinAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
-
-/** Pestañas de «Colegas»: el registro y los contactos con desarrollos. */
-export function PestanasColegas() {
-  return (
-    <nav className="adm-pestanas" aria-label="Secciones de colegas">
-      <NavLink to="/admin/colegas" end className={({ isActive }) => (isActive ? "activo" : undefined)}>Colegas</NavLink>
-      <NavLink to="/admin/colegas/contactos" className={({ isActive }) => (isActive ? "activo" : undefined)}>Contactos con desarrollos</NavLink>
-    </nav>
-  );
-}
 
 /** Registro de colegas con acceso a la página. Solo para el panel: no se publica. */
 export function Colegas() {
@@ -139,7 +129,7 @@ export function Colegas() {
     if (deZF) {
       const ok = await confirmar({ titulo: "Cuenta de ZF", confirmar: "Sí, es de ZF",
         mensaje: <>«{r.datos.nombre_apellido}» pasa a ser del <b>equipo de ZF</b>: en la página ve <b>todos los precios</b> a la vista
-          (sin «Ver precio» de a una unidad), no cuenta como colega de afuera en las métricas y aparece para elegir en «Contactos con desarrollos».
+          (sin «Ver precio» de a una unidad), no cuenta como colega de afuera en las métricas y aparece para elegir en Desarrollos → Contactos.
           Usalo solo para gente de la inmobiliaria. Lo podés desmarcar cuando quieras.</> });
       if (!ok) return;
     }
@@ -213,7 +203,7 @@ export function Colegas() {
 
   /** Casilla «Es de ZF»: equipo de ZF (ve todos los precios, no cuenta en las métricas de afuera y aparece en Contactos). */
   const casillaZF = (r: Renglon) => !r.id || !r.cuenta ? null : (
-    <label className="adm-check adm-col-zf" title={hayCambios ? "Guardá los cambios primero" : "Equipo de ZF: ve todos los precios, no cuenta como colega de afuera en las métricas y aparece en «Contactos con desarrollos»"}>
+    <label className="adm-check adm-col-zf" title={hayCambios ? "Guardá los cambios primero" : "Equipo de ZF: ve todos los precios, no cuenta como colega de afuera en las métricas y aparece en Desarrollos → Contactos"}>
       <input type="checkbox" checked={r.cuenta.de_zf} disabled={ocupado || hayCambios} onChange={(e) => void marcarZF(r, e.target.checked)} />
       <span>Es de ZF</span>
     </label>
@@ -224,7 +214,6 @@ export function Colegas() {
 
   return (
     <div className="adm-pagina">
-      <PestanasColegas />
       <p className="adm-intro">Registro de los colegas a los que les diste acceso a la página. <b>Es privado:</b> solo se ve en
         este panel y no aparece en la página de colegas. Los colegas pueden crearse la cuenta solos desde la página (quedan pendientes hasta que los aprobás),
         o se la armás vos con «Crear acceso»;
@@ -283,7 +272,7 @@ export function Colegas() {
                   <td className="adm-com-medio">{celdaAcceso(r)}{casillaZF(r)}</td>
                   <td className="adm-nowrap">{r.id ? fecha(r.creado_en) : <span className="adm-chip ambar">Nuevo</span>}</td>
                   <td className="der adm-nowrap">
-                    {r.id ? <Link className="adm-btn chico" to={`/admin/colegas/contactos?colega=${r.id}`}
+                    {r.id ? <Link className="adm-btn chico" to={`/admin/desarrollos/contactos?colega=${r.id}`}
                                   title="Con qué desarrollos tiene contacto">Contactos ({cantContactos.get(r.id) ?? 0})</Link> : null}{" "}
                     {wa && r.id ? <a className="adm-btn chico" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a> : null}
                     <button type="button" className="adm-btn chico texto-peligro" onClick={() => void quitar(r)} disabled={ocupado}>Quitar</button>

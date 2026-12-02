@@ -162,6 +162,13 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `20261202140000_contactos_link_lista.sql` (solo agrega `contactos_desarrollo.link`, http/https; `colega_id` pasa a
   opcional si hay link). Panel: campo «Link de la lista actualizada», botón «Abrir lista ↗» (anota la fecha en
   «Última vez»). Para producción: respaldo → migración → comparar → `main`.
+- **Contactos pasa a Desarrollos (02/12, hecho en PRUEBA, falta OK para producción junto con el link):** migración
+  `20261202150000_contactos_orden.sql` (solo agrega `orden`). Ahora es Panel → Desarrollos → pestaña «Contactos»
+  (`/admin/desarrollos/contactos`; el link viejo `/admin/colegas/contactos` redirige). Tabla compacta: una fila por
+  desarrollo con las personas en orden (tocar un nombre = WhatsApp «Pedir lista» y anota la fecha), «Abrir lista»,
+  «Última vez». Editor: «+ Nombre» para sumar varias personas, ↑ ↓ para ordenar; el link va en una fila sin persona
+  (`guardarContactosDesarrollo` en `servicioColegas.ts`). Las columnas `contacto` y `notas` siguen en la base pero ya no
+  se muestran (en producción estaban vacías). Colegas ya no tiene pestañas.
 - Supabase pausa el proyecto de PRUEBA (plan gratis) si no se usa unos días: el dominio deja de existir. Nahir lo
   reactiva en supabase.com (organización de la página de colegas, no la de «ZF Propiedades», que es del Panel de
   Marketing) → zf-colegas-pruebas → Restore project.
