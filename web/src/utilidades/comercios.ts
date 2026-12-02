@@ -23,11 +23,13 @@ export interface FilaComercio {
   escritura: string;
   /** Solo Terceros: años de antigüedad ("12") o "A estrenar" (02/12/2026). */
   antiguedad: string;
+  /** Solo Locales / oficinas: si está alquilado y da renta ("Sí", "No" o vacío) (02/12/2026). */
+  renta: string;
 }
 
 export const FILA_VACIA: FilaComercio = {
   tipo: "Local", operacion: "venta", direccion: "", barrio: "", m2_cubiertos: "", m2_totales: "",
-  moneda: "USD", precio: "", cod_tokko: "", link: "", llave: "", escritura: "", antiguedad: "",
+  moneda: "USD", precio: "", cod_tokko: "", link: "", llave: "", escritura: "", antiguedad: "", renta: "",
 };
 
 /** Tipos sugeridos en el panel (se puede escribir otro). */
@@ -56,6 +58,7 @@ export function filaDePropiedad(p: Pick<Propiedad, "titulo" | "operacion" | "dir
     llave: d.llave ?? "",
     escritura: d.escritura ?? "",
     antiguedad: d.antiguedad ?? "",
+    renta: d.renta ?? "",
   };
 }
 
@@ -92,6 +95,7 @@ const ENCABEZADOS: Readonly<Record<keyof FilaComercio, readonly string[]>> = {
   llave: ["llave", "tenemosllave", "tenemoslallave", "conllave", "llaves"],
   escritura: ["escritura", "tieneescritura", "conescritura", "escriturado"],
   antiguedad: ["antiguedad", "antig", "anos", "anosdeantiguedad", "edad"],
+  renta: ["renta", "enrenta", "conrenta", "alquilado", "rentado", "inquilino"],
 };
 
 /** Separa un CSV respetando comillas ("Corro 303, local 2" queda en una sola celda). Acepta coma o punto y coma. */
@@ -150,7 +154,7 @@ export function filasDeCsv(texto: string): { filas: FilaComercio[]; faltan: stri
   const faltan: string[] = [];
   for (const k of Object.keys(ENCABEZADOS) as (keyof FilaComercio)[]) {
     pos[k] = cab.findIndex((h) => ENCABEZADOS[k].includes(normal(h)));
-    if (pos[k] < 0 && k !== "link" && k !== "cod_tokko" && k !== "m2_cubiertos" && k !== "llave" && k !== "escritura" && k !== "antiguedad") faltan.push(k);
+    if (pos[k] < 0 && k !== "link" && k !== "cod_tokko" && k !== "m2_cubiertos" && k !== "llave" && k !== "escritura" && k !== "antiguedad" && k !== "renta") faltan.push(k);
   }
   const v = (f: string[], k: keyof FilaComercio) => (pos[k] >= 0 ? (f[pos[k]] ?? "").trim() : "");
   const filas = resto.map((f) => ({
@@ -160,6 +164,7 @@ export function filasDeCsv(texto: string): { filas: FilaComercio[]; faltan: stri
     llave: siNo(v(f, "llave")),
     escritura: tieneONo(v(f, "escritura")),
     antiguedad: antiguedadDe(v(f, "antiguedad")),
+    renta: siNo(v(f, "renta")),
   })).filter((f) => f.direccion);
   return { filas, faltan };
 }

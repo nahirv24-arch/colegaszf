@@ -175,6 +175,10 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (`TablaComerciosPanel`) y página (`TablaComercios`) ya no muestran Operación en Terceros (el dato sigue guardado);
   Locales/oficinas no cambia. El CSV acepta la columna «Antigüedad». Lo de antigüedad aparece en la página recién al
   tocar «Publicar tabla».
+- **Locales / oficinas: sin «Operación», con «En renta» (02/12, hecho en PRUEBA, falta OK para `main`; sin migración):**
+  `renta` («Sí» / «No» / vacío) va en `propiedades.detalles`; en el panel y en la página va después de «m² totales».
+  El dato de operación sigue guardado. El CSV acepta la columna «Renta» / «En renta» / «Alquilado». Aparece en la página
+  al tocar «Publicar tabla».
 - Supabase pausa el proyecto de PRUEBA (plan gratis) si no se usa unos días: el dominio deja de existir. Nahir lo
   reactiva en supabase.com (organización de la página de colegas, no la de «ZF Propiedades», que es del Panel de
   Marketing) → zf-colegas-pruebas → Restore project.

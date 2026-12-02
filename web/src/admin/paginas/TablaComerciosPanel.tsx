@@ -22,6 +22,8 @@ const COLUMNAS: readonly (readonly [keyof FilaComercio, string, string])[] = [
   ["moneda", "Moneda", "chico"], ["precio", "Precio", "medio"], ["cod_tokko", "Cód. Tokko", "medio"],
   ["link", "Link para colegas", "ancho"],
 ];
+/** Locales / oficinas: sin «Operación» (02/12/2026); suma «En renta» (si está alquilado). */
+const COLUMNAS_LOCALES: typeof COLUMNAS = [COLUMNAS[0]!, ...COLUMNAS.slice(2, 5), ["renta", "En renta", "chico"], ...COLUMNAS.slice(5)];
 /** Terceros: sin «Operación» (02/12/2026); suma «Antigüedad», «Llave» (si ZF tiene la llave) y «Escritura». */
 const COLUMNAS_TERCEROS: typeof COLUMNAS = [COLUMNAS[0]!, ...COLUMNAS.slice(2, 5), ["antiguedad", "Antigüedad", "medio"], ...COLUMNAS.slice(5, 7),
   ["llave", "Llave", "chico"], ["escritura", "Escritura", "medio"], ...COLUMNAS.slice(7)];
@@ -34,7 +36,7 @@ const firma = (f: FilaComercio) => JSON.stringify(f);
 export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
   const cat = CATEGORIAS_PANEL[clave];
   const tipos = TIPOS[cat.db];
-  const columnas = cat.db === "tercero" ? COLUMNAS_TERCEROS : COLUMNAS;
+  const columnas = cat.db === "tercero" ? COLUMNAS_TERCEROS : COLUMNAS_LOCALES;
   const { datos, cargando, error, recargar } = useCarga(() => leerTablaComercios(cat.db), [cat.db]);
   const avisar = useAvisos();
   const confirmar = useConfirmar();
@@ -111,7 +113,7 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
       const existe = fila.cod_tokko ? porCodigo.get(fila.cod_tokko) : undefined;
       if (!existe) { nuevas++; agregadas.push({ clave: nuevaClave(), id: null, fila, original: "" }); continue; }
       const combinada = { ...fila, link: fila.link || existe.fila.link, llave: fila.llave || existe.fila.llave,
-        escritura: fila.escritura || existe.fila.escritura, antiguedad: fila.antiguedad || existe.fila.antiguedad };
+        escritura: fila.escritura || existe.fila.escritura, antiguedad: fila.antiguedad || existe.fila.antiguedad, renta: fila.renta || existe.fila.renta };
       if (firma(combinada) === firma(existe.fila)) iguales++;
       else { actualizadas++; actualizar.set(existe.clave, combinada); }
     }
@@ -216,8 +218,8 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
                           <option value="">—</option>
                           {OPERACIONES.map(([v, et]) => <option key={v} value={v}>{et}</option>)}
                         </select>
-                      ) : k === "llave" ? (
-                        <select aria-label={t} value={r.fila.llave} onChange={(e) => cambiar(r.clave, k, e.target.value)}>
+                      ) : k === "llave" || k === "renta" ? (
+                        <select aria-label={t} value={r.fila[k]} onChange={(e) => cambiar(r.clave, k, e.target.value)}>
                           <option value="">—</option><option value="Sí">Sí</option><option value="No">No</option>
                         </select>
                       ) : k === "escritura" ? (
