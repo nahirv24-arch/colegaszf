@@ -23,6 +23,8 @@ export interface CuentaColega {
   readonly activa: boolean;
   /** Se registró sola/solo y espera la aprobación de la administradora. */
   readonly pendiente?: boolean;
+  /** Es de ZF Propiedades: ve todos los precios a la vista (02/12/2026). */
+  readonly de_zf?: boolean;
 }
 
 interface EstadoPagina {
@@ -39,9 +41,11 @@ interface ValorCuenta {
   readonly puedeIngresar: boolean;
   readonly abrirIngreso: () => void;
   readonly salir: () => void;
+  /** Ve todos los precios de las tablas a la vista: cuentas «de ZF» y la administración. */
+  readonly preciosALaVista: boolean;
 }
 
-const Contexto = createContext<ValorCuenta>({ cuenta: null, puedeIngresar: false, abrirIngreso: () => {}, salir: () => {} });
+const Contexto = createContext<ValorCuenta>({ cuenta: null, puedeIngresar: false, abrirIngreso: () => {}, salir: () => {}, preciosALaVista: false });
 export const useCuenta = () => useContext(Contexto);
 
 // ---------------------------------------------------------------- registro de actividad
@@ -172,6 +176,7 @@ export function ProveedorCuenta({ children }: { readonly children: ReactNode }) 
     puedeIngresar: !!est && !cuenta && !est.admin,
     abrirIngreso: () => { setVerIngreso(true); window.scrollTo(0, 0); },
     salir,
+    preciosALaVista: (habilitada && !!cuenta?.de_zf) || !!est?.admin,
   };
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

@@ -31,12 +31,14 @@ export interface Colega extends DatosColega {
   /** Se registró desde la página y espera tu aprobación. */
   pendiente: boolean;
   origen: "panel" | "registro";
+  /** Es de ZF Propiedades: en la página ve todos los precios a la vista (02/12/2026). */
+  de_zf: boolean;
 }
 
 export const COLEGA_VACIO: DatosColega = { nombre_apellido: "", telefono: "", inmobiliaria: "", notas: "" };
 
 export async function listarColegas(): Promise<Colega[]> {
-  return revisar(await sb().from("colegas").select("id,nombre_apellido,telefono,inmobiliaria,notas,creado_en,usuario,acceso_activo,clave_provisoria,ultimo_ingreso,pendiente,origen")
+  return revisar(await sb().from("colegas").select("id,nombre_apellido,telefono,inmobiliaria,notas,creado_en,usuario,acceso_activo,clave_provisoria,ultimo_ingreso,pendiente,origen,de_zf")
     .order("nombre_apellido")) as Colega[];
 }
 
@@ -122,6 +124,11 @@ export async function aprobarColega(colega: string): Promise<void> {
 
 export async function pausarAcceso(colega: string, activo: boolean): Promise<void> {
   revisar(await sb().rpc("pausar_acceso_colega", { p_colega: colega, p_activo: activo }));
+}
+
+/** Marca o desmarca a alguien como «de ZF» (ve todos los precios). Efecto inmediato. */
+export async function cambiarDeZF(colega: string, deZF: boolean): Promise<void> {
+  revisar(await sb().from("colegas").update({ de_zf: deZF }).eq("id", colega).select("id").single());
 }
 
 /** Dirección de la página para mandarle al colega (desde esta computadora, la publicada). */

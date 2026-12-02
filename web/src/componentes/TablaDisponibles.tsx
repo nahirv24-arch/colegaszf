@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { registrar } from "../servicios/cuenta";
+import { registrar, useCuenta } from "../servicios/cuenta";
 import type { Desarrollo, Unidad } from "../tipos/datos";
 import { esColumnaAnticipo, porcentajeAnticipo } from "../utilidades/anticipo";
 import { COLUMNAS_POR_DEFECTO, celda, hayTexto } from "../utilidades/textos";
@@ -20,6 +20,8 @@ interface Props {
 export function TablaDisponibles({ e }: Props) {
   const filas: readonly Unidad[] = e.disponibles ?? [];
   const [filtro, setFiltro] = useState("");
+  // Cuentas «de ZF» (y la administración): todos los precios a la vista, sin «Ver precio».
+  const { preciosALaVista } = useCuenta();
   // Fila cuyo precio está a la vista (una sola por vez, para que una captura no muestre la lista entera).
   const [vista, setVista] = useState<number | null>(null);
   // Con un precio a la vista, el siguiente clic (en cualquier lugar) vuelve a la lista. También Escape.
@@ -75,7 +77,7 @@ export function TablaDisponibles({ e }: Props) {
       <tr key={idx} className={[nuevoPiso ? "corte" : "", vista === idx ? "con-precio" : ""].join(" ").trim() || undefined} data-grupo={f.grupo || undefined}
           hidden={oculta(f.grupo)}>
         {COLS.map(([k, t], j) => {
-          if (vista !== idx && esMonto(f, k, t)) {
+          if (!preciosALaVista && vista !== idx && esMonto(f, k, t)) {
             // El valor real no se escribe en la página hasta tocar el botón (tampoco borroso).
             return (
               <td key={j} className="num">
@@ -137,7 +139,8 @@ export function TablaDisponibles({ e }: Props) {
         </table>
       </div>
       <p className="pie-tabla">
-        Los precios se ven de a una unidad: tocá «Ver precio» en la que te interese y volvé a tocar para ver la lista.{" "}
+        {preciosALaVista ? "Ves todos los precios porque tu cuenta es de ZF Propiedades. "
+          : "Los precios se ven de a una unidad: tocá «Ver precio» en la que te interese y volvé a tocar para ver la lista. "}
         {e.notaTabla ? `${e.notaTabla} ` : ""}Verificá el precio contra esta tabla cada vez que publiques en un portal.
       </p>
     </>
