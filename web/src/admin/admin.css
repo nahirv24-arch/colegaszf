@@ -410,3 +410,6 @@ a.adm-chip { text-decoration: none; }
 .adm-ubic-pie code { font-size: 12.5px; }
 .adm-ubic-sin { color: var(--rojo, #BD1522); font-weight: 500; }
 @media (max-width: 700px) { .adm-ubic-mapa { height: 380px; } }
+.adm-col-zf { margin-top: 4px; font-size: 13px; align-items: center; }
+.adm-col-zf input { margin-top: 0; }
+.adm-col-zf small { font-size: 12px; color: var(--humo); }

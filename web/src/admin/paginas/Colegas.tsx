@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { mensajeError } from "../servicio";
-import { COLEGA_VACIO, erroresColega, guardarColegas, linkWhatsapp, listarColegas, pausarAcceso, aprobarColega, type Colega, type DatosColega } from "../servicioColegas";
+import { COLEGA_VACIO, erroresColega, guardarColegas, linkWhatsapp, listarColegas, pausarAcceso, cambiarDeZF, aprobarColega, type Colega, type DatosColega } from "../servicioColegas";
 import { Cargando, ErrorCaja, fechaHora, useAvisos, useCarga, useConfirmar } from "../ui";
 import { AccesoColega, type ColegaAcceso } from "./AccesoColega";
 
-type Cuenta = Pick<Colega, "usuario" | "acceso_activo" | "clave_provisoria" | "ultimo_ingreso" | "pendiente" | "origen">;
+type Cuenta = Pick<Colega, "usuario" | "acceso_activo" | "clave_provisoria" | "ultimo_ingreso" | "pendiente" | "origen" | "de_zf">;
 
 interface Renglon {
   clave: string;
@@ -42,7 +42,7 @@ export function Colegas() {
     if (!datos) return;
     setRenglones(datos.map((c) => {
       const d = { nombre_apellido: c.nombre_apellido, telefono: c.telefono, inmobiliaria: c.inmobiliaria, notas: c.notas };
-      const cuenta = { usuario: c.usuario, acceso_activo: c.acceso_activo, clave_provisoria: c.clave_provisoria, ultimo_ingreso: c.ultimo_ingreso, pendiente: c.pendiente, origen: c.origen };
+      const cuenta = { usuario: c.usuario, acceso_activo: c.acceso_activo, clave_provisoria: c.clave_provisoria, ultimo_ingreso: c.ultimo_ingreso, pendiente: c.pendiente, origen: c.origen, de_zf: c.de_zf };
       return { clave: nuevaClave(), id: c.id, datos: d, original: firma(d), creado_en: c.creado_en, cuenta };
     }));
     setQuitados([]);
@@ -116,6 +116,23 @@ export function Colegas() {
     finally { setOcupado(false); }
   };
 
+  const marcarZF = async (r: Renglon, deZF: boolean) => {
+    if (!r.id) return;
+    if (deZF) {
+      const ok = await confirmar({ titulo: "Cuenta de ZF", confirmar: "Sí, es de ZF",
+        mensaje: <>«{r.datos.nombre_apellido}» va a ver <b>todos los precios</b> de las tablas a la vista, sin tocar «Ver precio» de a una unidad.
+          Usalo solo para gente de la inmobiliaria. Lo podés desmarcar cuando quieras.</> });
+      if (!ok) return;
+    }
+    setOcupado(true);
+    try {
+      await cambiarDeZF(r.id, deZF);
+      avisar("ok", deZF ? `«${r.datos.nombre_apellido}» ahora ve todos los precios.` : `«${r.datos.nombre_apellido}» vuelve a ver los precios de a uno.`);
+      recargar();
+    } catch (e) { avisar("error", mensajeError(e)); }
+    finally { setOcupado(false); }
+  };
+
   const aprobar = async (r: Renglon) => {
     if (!r.id) return;
     setOcupado(true);
@@ -159,6 +176,7 @@ export function Colegas() {
     return (
       <div className="adm-col-acceso">
         <div><code>{c.usuario}</code>{" "}
+          {c.de_zf ? <span className="adm-chip verde" title="Ve todos los precios a la vista">De ZF</span> : null}{" "}
           {c.origen === "registro" ? <span className="adm-chip gris" title="Se creó la cuenta desde la página">Se registró solo/a</span> : null}{" "}
           {!c.acceso_activo ? <span className="adm-chip rojo">Pausado</span>
             : c.clave_provisoria ? <span className="adm-chip ambar" title="Todavía no entró a elegir su contraseña">Sin estrenar</span>
@@ -170,6 +188,10 @@ export function Colegas() {
           <button type="button" className="adm-btn chico" onClick={() => void pausar(r)} disabled={ocupado || hayCambios} title={bloqueo}>
             {c.acceso_activo ? "Pausar" : "Reactivar"}</button>
         </div>
+        <label className="adm-check adm-col-zf" title={bloqueo ?? "Ve todos los precios de las tablas a la vista"}>
+          <input type="checkbox" checked={c.de_zf} disabled={ocupado || hayCambios} onChange={(e) => void marcarZF(r, e.target.checked)} />
+          <span>Es de ZF <small>(ve todos los precios)</small></span>
+        </label>
       </div>
     );
   };
