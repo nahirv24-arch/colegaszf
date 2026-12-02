@@ -175,7 +175,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (`TablaComerciosPanel`) y página (`TablaComercios`) ya no muestran Operación en Terceros (el dato sigue guardado);
   Locales/oficinas no cambia. El CSV acepta la columna «Antigüedad». Lo de antigüedad aparece en la página recién al
   tocar «Publicar tabla».
-- **Locales / oficinas: sin «Operación», con «En renta» (02/12, hecho en PRUEBA, falta OK para `main`; sin migración):**
+- **Locales / oficinas: sin «Operación», con «En renta» (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `renta` («Sí» / «No» / vacío) va en `propiedades.detalles`; en el panel y en la página va después de «m² totales».
   El dato de operación sigue guardado. El CSV acepta la columna «Renta» / «En renta» / «Alquilado». Aparece en la página
   al tocar «Publicar tabla».
