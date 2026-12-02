@@ -22,8 +22,9 @@ const COLUMNAS: readonly (readonly [keyof FilaComercio, string, string])[] = [
   ["moneda", "Moneda", "chico"], ["precio", "Precio", "medio"], ["cod_tokko", "Cód. Tokko", "medio"],
   ["link", "Link para colegas", "ancho"],
 ];
-/** Terceros suma la columna «Llave» (si ZF tiene la llave). */
-const COLUMNAS_TERCEROS: typeof COLUMNAS = [...COLUMNAS.slice(0, 7), ["llave", "Llave", "chico"], ["escritura", "Escritura", "medio"], ...COLUMNAS.slice(7)];
+/** Terceros: sin «Operación» (02/12/2026); suma «Antigüedad», «Llave» (si ZF tiene la llave) y «Escritura». */
+const COLUMNAS_TERCEROS: typeof COLUMNAS = [COLUMNAS[0]!, ...COLUMNAS.slice(2, 5), ["antiguedad", "Antigüedad", "medio"], ...COLUMNAS.slice(5, 7),
+  ["llave", "Llave", "chico"], ["escritura", "Escritura", "medio"], ...COLUMNAS.slice(7)];
 
 let contador = 0;
 const nuevaClave = () => `r${++contador}`;
@@ -110,7 +111,7 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
       const existe = fila.cod_tokko ? porCodigo.get(fila.cod_tokko) : undefined;
       if (!existe) { nuevas++; agregadas.push({ clave: nuevaClave(), id: null, fila, original: "" }); continue; }
       const combinada = { ...fila, link: fila.link || existe.fila.link, llave: fila.llave || existe.fila.llave,
-        escritura: fila.escritura || existe.fila.escritura };
+        escritura: fila.escritura || existe.fila.escritura, antiguedad: fila.antiguedad || existe.fila.antiguedad };
       if (firma(combinada) === firma(existe.fila)) iguales++;
       else { actualizadas++; actualizar.set(existe.clave, combinada); }
     }
@@ -230,9 +231,9 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
                         </select>
                       ) : (
                         <input type={k === "link" ? "url" : "text"} aria-label={t} value={r.fila[k]}
-                               list={k === "tipo" ? `adm-com-tipos-${clave}` : undefined}
+                               list={k === "tipo" ? `adm-com-tipos-${clave}` : k === "antiguedad" ? "adm-com-antiguedad" : undefined}
                                className={err[k] ? "con-error" : undefined} title={err[k]}
-                               placeholder={k === "direccion" ? "Obligatoria" : undefined}
+                               placeholder={k === "direccion" ? "Obligatoria" : k === "antiguedad" ? "Años" : undefined}
                                onChange={(e) => cambiar(r.clave, k, e.target.value)} />
                       )}
                     </td>
@@ -260,6 +261,7 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
           </tbody>
         </table>
         <datalist id={`adm-com-tipos-${clave}`}>{tipos.map((t) => <option key={t} value={t} />)}</datalist>
+        <datalist id="adm-com-antiguedad"><option value="A estrenar" /></datalist>
       </div>
       {renglones.some((r) => Object.keys(erroresFila(r.fila)).length)
         ? <p className="adm-com-error">Hay celdas marcadas en rojo: pasá el mouse por encima para ver qué falta.</p> : null}

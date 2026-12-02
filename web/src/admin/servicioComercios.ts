@@ -5,7 +5,7 @@
  */
 import { obtenerSupabase } from "../servicios/supabase";
 import type { CategoriaPropiedad, Operacion } from "../tipos/datos";
-import { idPara, type FilaComercio } from "../utilidades/comercios";
+import { antiguedadDe, idPara, type FilaComercio } from "../utilidades/comercios";
 import { ErrorPanel, mensajeError } from "./servicio";
 import { listarPropiedades, type FilaPropiedad, type ResumenPropiedad } from "./servicioPropiedades";
 
@@ -47,7 +47,7 @@ export function erroresFila(f: FilaComercio): Partial<Record<keyof FilaComercio,
   if (f.barrio.length > 100) e.barrio = "Máximo 100 caracteres.";
   if (f.precio.length > 80) e.precio = "Máximo 80 caracteres.";
   if (f.link.trim() && !/^https?:\/\/[^\s]+$/i.test(f.link.trim())) e.link = "Tiene que empezar con https://";
-  for (const k of ["tipo", "m2_cubiertos", "m2_totales", "moneda", "cod_tokko"] as const) {
+  for (const k of ["tipo", "m2_cubiertos", "m2_totales", "moneda", "cod_tokko", "antiguedad"] as const) {
     if (f[k].length > 60) e[k] = "Máximo 60 caracteres.";
   }
   return e;
@@ -64,7 +64,7 @@ function datosDe(f: FilaComercio, previa?: FilaPropiedad) {
     barrio: f.barrio.trim(),
     precio: f.precio.trim(),
     detalles: limpio({ ...(previa?.detalles ?? {}), tipo: f.tipo, m2_cubiertos: f.m2_cubiertos, m2_totales: f.m2_totales,
-      moneda: f.moneda, cod_tokko: f.cod_tokko, llave: f.llave, escritura: f.escritura }),
+      moneda: f.moneda, cod_tokko: f.cod_tokko, llave: f.llave, escritura: f.escritura, antiguedad: antiguedadDe(f.antiguedad) }),
     links: limpio({ ...(previa?.links ?? {}), colegas: f.link }),
   };
 }
