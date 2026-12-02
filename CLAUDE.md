@@ -152,7 +152,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   contacto allá, notas, último pedido; solo admin). Panel → Colegas → pestaña «Contactos con desarrollos»
   (`admin/paginas/ContactosDesarrollos.tsx`, `/admin/colegas/contactos[?colega=id]`): agrupado por desarrollo,
   «Pedir lista ↗» abre WhatsApp con el mensaje y anota la fecha; «Contactos (N)» en cada colega. Va en los respaldos.
-- **Equipo de ZF en métricas y contactos (02/12, hecho en PRUEBA, falta OK para `main`; sin migración):**
+- **Equipo de ZF en métricas y contactos (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   «Es de ZF» marca al **equipo de ZF** (Fabián, Maxi, Pablo, Hernán), no solo «ve todos los precios». La casilla se
   puede marcar aunque no tenga acceso a la página. Métricas (Resultados y Uso de la página): selector «Colegas de
   afuera (sin los de ZF) / Solo los de ZF / Todos», por defecto «de afuera», recordado en la compu (`filtroGrupo` en
