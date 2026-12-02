@@ -421,6 +421,7 @@ a.adm-chip { text-decoration: none; }
 .adm-ct-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .adm-ct-cab h3, .adm-ct-sin-tit { margin: 0; font-size: 17px; font-weight: 500; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .adm-ct-sub { display: block; font-size: 12px; color: var(--humo); }
+.adm-ct-link { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-ct-notas { max-width: 32ch; white-space: pre-line; font-size: 13.5px; }
 .adm-ct-tabla td { vertical-align: top; }
 .adm-ct-sin { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

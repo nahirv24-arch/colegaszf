@@ -45,7 +45,7 @@ export function Colegas() {
   const contactos = useCarga(() => listarContactos().catch(() => []), []);
   const cantContactos = useMemo(() => {
     const m = new Map<string, number>();
-    for (const c of contactos.datos ?? []) m.set(c.colega_id, (m.get(c.colega_id) ?? 0) + 1);
+    for (const c of contactos.datos ?? []) if (c.colega_id) m.set(c.colega_id, (m.get(c.colega_id) ?? 0) + 1);
     return m;
   }, [contactos.datos]);
   const avisar = useAvisos();

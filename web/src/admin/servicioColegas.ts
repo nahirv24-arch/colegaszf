@@ -217,7 +217,10 @@ export function describirEvento(a: EventoActividad): string {
 /** Qué colega tiene contacto con qué desarrollo (para pedirle listas de precios, etc.). Privado. */
 export interface ContactoDesarrollo {
   id: string;
-  colega_id: string;
+  /** Quién de ZF tiene el contacto. Puede faltar si hay link de la lista. */
+  colega_id: string | null;
+  /** Link a la lista de precios actualizada (o ""). */
+  link: string;
   /** Uno de nuestros desarrollos, o null si es «otro». */
   desarrollo_id: string | null;
   /** Nombre de otro desarrollo / desarrollista que no está en la página. */
@@ -233,16 +236,18 @@ export interface ContactoDesarrollo {
 export type DatosContacto = Omit<ContactoDesarrollo, "id" | "creado_en"> & { id?: string };
 
 export async function listarContactos(): Promise<ContactoDesarrollo[]> {
-  return revisar(await sb().from("contactos_desarrollo").select("id,colega_id,desarrollo_id,otro,contacto,notas,ultimo_pedido,creado_en")
+  return revisar(await sb().from("contactos_desarrollo").select("id,colega_id,link,desarrollo_id,otro,contacto,notas,ultimo_pedido,creado_en")
     .order("creado_en")) as ContactoDesarrollo[];
 }
 
 export async function guardarContacto(c: DatosContacto): Promise<void> {
   const datos = {
-    colega_id: c.colega_id, desarrollo_id: c.desarrollo_id || null, otro: c.desarrollo_id ? "" : c.otro.trim(),
+    colega_id: c.colega_id || null, link: (c.link ?? "").trim(),
+    desarrollo_id: c.desarrollo_id || null, otro: c.desarrollo_id ? "" : c.otro.trim(),
     contacto: c.contacto.trim(), notas: c.notas.trim(), ultimo_pedido: c.ultimo_pedido || null,
   };
-  if (!datos.colega_id) throw new ErrorPanel("Elegí el colega.");
+  if (datos.link && !/^https?:\/\/\S+$/i.test(datos.link)) throw new ErrorPanel("El link tiene que empezar con http:// o https:// (copialo entero desde el navegador).");
+  if (!datos.colega_id && !datos.link) throw new ErrorPanel("Elegí quién de ZF o pegá el link de la lista.");
   if (!datos.desarrollo_id && !datos.otro) throw new ErrorPanel("Elegí el desarrollo o escribí cuál es.");
   if (c.id) revisar(await sb().from("contactos_desarrollo").update(datos).eq("id", c.id).select("id").single());
   else revisar(await sb().from("contactos_desarrollo").insert(datos).select("id").single());
