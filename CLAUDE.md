@@ -169,7 +169,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   «Última vez». Editor: «+ Nombre» para sumar varias personas, ↑ ↓ para ordenar; el link va en una fila sin persona
   (`guardarContactosDesarrollo` en `servicioColegas.ts`). Las columnas `contacto` y `notas` siguen en la base pero ya no
   se muestran (en producción estaban vacías). Colegas ya no tiene pestañas.
-- **Terceros: sin «Operación», con «Antigüedad» (02/12, hecho en PRUEBA, falta OK para `main`; sin migración):**
+- **Terceros: sin «Operación», con «Antigüedad» (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `antiguedad` va en `propiedades.detalles` (como `llave`/`escritura`), guardada como años («12») o «A estrenar»
   (`antiguedadDe` / `antiguedadTexto` en `utilidades/comercios.ts`; la página muestra «12 años», «1 año»). Panel
   (`TablaComerciosPanel`) y página (`TablaComercios`) ya no muestran Operación en Terceros (el dato sigue guardado);
