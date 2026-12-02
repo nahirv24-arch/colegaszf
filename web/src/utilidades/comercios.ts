@@ -21,11 +21,13 @@ export interface FilaComercio {
   llave: string;
   /** Solo Terceros: "Tiene", "No tiene" o vacío. */
   escritura: string;
+  /** Solo Terceros: años de antigüedad ("12") o "A estrenar" (02/12/2026). */
+  antiguedad: string;
 }
 
 export const FILA_VACIA: FilaComercio = {
   tipo: "Local", operacion: "venta", direccion: "", barrio: "", m2_cubiertos: "", m2_totales: "",
-  moneda: "USD", precio: "", cod_tokko: "", link: "", llave: "", escritura: "",
+  moneda: "USD", precio: "", cod_tokko: "", link: "", llave: "", escritura: "", antiguedad: "",
 };
 
 /** Tipos sugeridos en el panel (se puede escribir otro). */
@@ -53,6 +55,7 @@ export function filaDePropiedad(p: Pick<Propiedad, "titulo" | "operacion" | "dir
     link: p.links?.colegas ?? "",
     llave: d.llave ?? "",
     escritura: d.escritura ?? "",
+    antiguedad: d.antiguedad ?? "",
   };
 }
 
@@ -88,6 +91,7 @@ const ENCABEZADOS: Readonly<Record<keyof FilaComercio, readonly string[]>> = {
   link: ["linkparacolegas", "link", "ficha", "linkcolegas"],
   llave: ["llave", "tenemosllave", "tenemoslallave", "conllave", "llaves"],
   escritura: ["escritura", "tieneescritura", "conescritura", "escriturado"],
+  antiguedad: ["antiguedad", "antig", "anos", "anosdeantiguedad", "edad"],
 };
 
 /** Separa un CSV respetando comillas ("Corro 303, local 2" queda en una sola celda). Acepta coma o punto y coma. */
@@ -146,7 +150,7 @@ export function filasDeCsv(texto: string): { filas: FilaComercio[]; faltan: stri
   const faltan: string[] = [];
   for (const k of Object.keys(ENCABEZADOS) as (keyof FilaComercio)[]) {
     pos[k] = cab.findIndex((h) => ENCABEZADOS[k].includes(normal(h)));
-    if (pos[k] < 0 && k !== "link" && k !== "cod_tokko" && k !== "m2_cubiertos" && k !== "llave" && k !== "escritura") faltan.push(k);
+    if (pos[k] < 0 && k !== "link" && k !== "cod_tokko" && k !== "m2_cubiertos" && k !== "llave" && k !== "escritura" && k !== "antiguedad") faltan.push(k);
   }
   const v = (f: string[], k: keyof FilaComercio) => (pos[k] >= 0 ? (f[pos[k]] ?? "").trim() : "");
   const filas = resto.map((f) => ({
@@ -155,6 +159,7 @@ export function filasDeCsv(texto: string): { filas: FilaComercio[]; faltan: stri
     precio: v(f, "precio"), cod_tokko: v(f, "cod_tokko").toUpperCase(), link: v(f, "link"),
     llave: siNo(v(f, "llave")),
     escritura: tieneONo(v(f, "escritura")),
+    antiguedad: antiguedadDe(v(f, "antiguedad")),
   })).filter((f) => f.direccion);
   return { filas, faltan };
 }
@@ -167,4 +172,20 @@ export function idPara(f: FilaComercio, usados: ReadonlySet<string>): string {
   let id = limpio;
   for (let i = 2; usados.has(id); i++) id = `${limpio}-${i}`;
   return id;
+}
+
+/** Lo que se escribió en «Antigüedad», ordenado: "a estrenar" → "A estrenar"; "12 años" → "12"; lo demás, tal cual. */
+export function antiguedadDe(v: string): string {
+  const t = v.trim();
+  if (!t) return "";
+  if (/estren/i.test(t) || normal(t) === "0") return "A estrenar";
+  const n = /^(\d{1,3})\s*(a(ñ|n)os?)?$/i.exec(t);
+  return n ? String(Number(n[1])) : t;
+}
+
+/** Para mostrar: "12" → "12 años", "1" → "1 año", "A estrenar" tal cual, vacío → "—". */
+export function antiguedadTexto(v: string): string {
+  const t = antiguedadDe(v);
+  if (!t) return "—";
+  return /^\d+$/.test(t) ? `${t} ${t === "1" ? "año" : "años"}` : t;
 }
