@@ -138,7 +138,8 @@ export function Colegas() {
     if (!r.id) return;
     if (deZF) {
       const ok = await confirmar({ titulo: "Cuenta de ZF", confirmar: "Sí, es de ZF",
-        mensaje: <>«{r.datos.nombre_apellido}» va a ver <b>todos los precios</b> de las tablas a la vista, sin tocar «Ver precio» de a una unidad.
+        mensaje: <>«{r.datos.nombre_apellido}» pasa a ser del <b>equipo de ZF</b>: en la página ve <b>todos los precios</b> a la vista
+          (sin «Ver precio» de a una unidad), no cuenta como colega de afuera en las métricas y aparece para elegir en «Contactos con desarrollos».
           Usalo solo para gente de la inmobiliaria. Lo podés desmarcar cuando quieras.</> });
       if (!ok) return;
     }
@@ -206,13 +207,17 @@ export function Colegas() {
           <button type="button" className="adm-btn chico" onClick={() => void pausar(r)} disabled={ocupado || hayCambios} title={bloqueo}>
             {c.acceso_activo ? "Pausar" : "Reactivar"}</button>
         </div>
-        <label className="adm-check adm-col-zf" title={bloqueo ?? "Ve todos los precios de las tablas a la vista"}>
-          <input type="checkbox" checked={c.de_zf} disabled={ocupado || hayCambios} onChange={(e) => void marcarZF(r, e.target.checked)} />
-          <span>Es de ZF <small>(ve todos los precios)</small></span>
-        </label>
       </div>
     );
   };
+
+  /** Casilla «Es de ZF»: equipo de ZF (ve todos los precios, no cuenta en las métricas de afuera y aparece en Contactos). */
+  const casillaZF = (r: Renglon) => !r.id || !r.cuenta ? null : (
+    <label className="adm-check adm-col-zf" title={hayCambios ? "Guardá los cambios primero" : "Equipo de ZF: ve todos los precios, no cuenta como colega de afuera en las métricas y aparece en «Contactos con desarrollos»"}>
+      <input type="checkbox" checked={r.cuenta.de_zf} disabled={ocupado || hayCambios} onChange={(e) => void marcarZF(r, e.target.checked)} />
+      <span>Es de ZF</span>
+    </label>
+  );
 
   const guardados = renglones.filter((r) => r.id).length;
   const pendientes = renglones.filter((r) => r.cuenta?.pendiente).length;
@@ -275,7 +280,7 @@ export function Colegas() {
                       )}
                     </td>
                   ))}
-                  <td className="adm-com-medio">{celdaAcceso(r)}</td>
+                  <td className="adm-com-medio">{celdaAcceso(r)}{casillaZF(r)}</td>
                   <td className="adm-nowrap">{r.id ? fecha(r.creado_en) : <span className="adm-chip ambar">Nuevo</span>}</td>
                   <td className="der adm-nowrap">
                     {r.id ? <Link className="adm-btn chico" to={`/admin/colegas/contactos?colega=${r.id}`}

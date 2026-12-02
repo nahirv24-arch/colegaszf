@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { BarrasHorizontales, COLOR } from "../graficos";
-import { leerActividadColegas, listarColegas } from "../servicioColegas";
+import {
+  filtroGrupo, GRUPOS_COLEGAS, guardarGrupo, leerActividadColegas, leerGrupoGuardado, listarColegas, type GrupoColegas,
+} from "../servicioColegas";
 import {
   diasEntre, dinero, fechaCorta, guardarConfig, hoyISO, leerConfig, leerInmuebles, listar, marcarPendiente, ORIGENES,
   RESULTADOS, sumarDias, texto, type ConfigSeguimiento, type Consulta, type Operacion, type Pendiente, type Reunion, type Visita,
@@ -35,6 +37,9 @@ interface PorColega {
 export function Resultados() {
   const avisar = useAvisos();
   const [periodo, setPeriodo] = useState<Periodo>("lanzamiento");
+  // Con o sin las cuentas «de ZF» (por defecto, solo los colegas de afuera).
+  const [grupo, setGrupoEstado] = useState<GrupoColegas>(leerGrupoGuardado);
+  const setGrupo = (g: GrupoColegas) => { setGrupoEstado(g); guardarGrupo(g); };
   const [editarConfig, setEditarConfig] = useState(false);
   const cfg = useCarga(leerConfig, []);
   const datos = useCarga(async () => {
@@ -52,7 +57,19 @@ export function Resultados() {
 
   const r = useMemo(() => {
     if (!datos.datos) return null;
-    const d = datos.datos;
+    // Se separan las cuentas «de ZF»: lo que no tiene colega cuenta como de afuera.
+    const d0 = datos.datos;
+    const { pasa, cantidadZF } = filtroGrupo(grupo, d0.colegas);
+    const d = {
+      ...d0,
+      reuniones: d0.reuniones.map((x) => ({ ...x, asistentes: x.asistentes.filter((a) => pasa(a)) }))
+        .filter((x) => grupo !== "zf" || x.asistentes.length > 0),
+      consultas: d0.consultas.filter((x) => pasa(x.colega_id)),
+      visitas: d0.visitas.filter((x) => pasa(x.colega_id)),
+      operaciones: d0.operaciones.filter((x) => pasa(x.colega_id)),
+      colegas: d0.colegas.filter((c) => pasa(c.id)),
+    };
+    const eventos = (actividad.datos ?? []).filter((a) => pasa(a.colega_id));
     const enPeriodo = <T extends { fecha: string | null }>(xs: T[]) => xs.filter((x) => !desde || (x.fecha && x.fecha >= desde));
     const reuniones = enPeriodo(d.reuniones);
     const consultas = enPeriodo(d.consultas);
@@ -92,7 +109,7 @@ export function Resultados() {
         if (!x.comision_pagada && x.moneda === "USD") c.comisionPendiente += x.comision_monto ?? 0;
       }
     }
-    for (const a of actividad.datos ?? []) if (a.tipo === "ingreso" && a.colega_id && info.has(a.colega_id)) de(a.colega_id)!.ingresos++;
+    for (const a of eventos) if (a.tipo === "ingreso" && a.colega_id && info.has(a.colega_id)) de(a.colega_id)!.ingresos++;
     const ranking = [...pc.values()].sort((a, b) =>
       b.ventas - a.ventas || b.reservas - a.reservas || b.visitas - a.visitas || b.consultas - a.consultas
       || b.reuniones - a.reuniones || b.ingresos - a.ingresos || a.nombre.localeCompare(b.nombre, "es"));
@@ -117,7 +134,7 @@ export function Resultados() {
       if (x.estado === "reserva") v.reservas++;
       if (x.estado === "venta") { v.ventas++; if (x.moneda === "USD") v.usd += x.monto ?? 0; }
     }
-    for (const a of actividad.datos ?? []) {
+    for (const a of eventos) {
       if (a.tipo === "ver_precio" && a.desarrollo_id) { const v = lugar({ desarrollo_id: a.desarrollo_id, propiedad_id: null }); if (v) v.precios++; }
     }
     const desarrollos = [...pd.values()].filter((v) => v.consultas + v.visitas + v.reservas + v.ventas > 0)
@@ -185,9 +202,9 @@ export function Resultados() {
       reuniones, consultas, visitas, ventas, reservas, caidas, asistencias,
       usd: suma(ventas, "USD"), ars: suma(ventas, "ARS"),
       ranking, desarrollos, origenes, resultados, porMes, efectoReuniones, pendientes, vencidos, aPagar, metas,
-      sinActividad: d.colegas.filter((c) => c.usuario && c.acceso_activo && !pc.has(c.id)).length,
+      sinActividad: d.colegas.filter((c) => c.usuario && c.acceso_activo && !pc.has(c.id)).length, cantidadZF,
     };
-  }, [datos.datos, actividad.datos, desde, cfg.datos, periodo, lanzamiento]);
+  }, [datos.datos, actividad.datos, desde, cfg.datos, periodo, lanzamiento, grupo]);
 
   if ((datos.cargando && !datos.datos) || (cfg.cargando && !cfg.datos)) return <Cargando />;
   if (datos.error) return <ErrorCaja texto={datos.error} reintentar={datos.recargar} />;
@@ -210,8 +227,14 @@ export function Resultados() {
           <select value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
             {PERIODOS.map(([v, t]) => <option key={v} value={v} disabled={v === "lanzamiento" && !lanzamiento}>{t}</option>)}
           </select></label>
+        <label className="adm-select"><span className="adm-sr">Qué colegas</span>
+          <select value={grupo} onChange={(e) => setGrupo(e.target.value as GrupoColegas)}>
+            {GRUPOS_COLEGAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select></label>
         <button type="button" className="adm-btn" onClick={() => { datos.recargar(); cfg.recargar(); actividad.recargar(); }}>Actualizar</button>
-        <span className="adm-ayuda">{desde ? `Desde el ${fechaCorta(desde)}` : "Desde el primer registro"}</span>
+        <span className="adm-ayuda">{desde ? `Desde el ${fechaCorta(desde)}` : "Desde el primer registro"}
+          {grupo === "afuera" && r.cantidadZF ? ` · no cuenta ${r.cantidadZF === 1 ? "1 cuenta de ZF" : `${r.cantidadZF} cuentas de ZF`}` : ""}
+          {grupo !== "todos" && !r.cantidadZF ? " · todavía no marcaste a nadie como «de ZF» (en Colegas)" : ""}</span>
       </div>
 
       <section className="adm-kpis cinco" aria-label="Resumen del período">

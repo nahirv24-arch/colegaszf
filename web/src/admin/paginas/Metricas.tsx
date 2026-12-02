@@ -1,7 +1,8 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-  describirEvento, leerActividadColegas, leerPaginaCerrada, listarColegas, type EventoActividad,
+  describirEvento, filtroGrupo, GRUPOS_COLEGAS, guardarGrupo, leerActividadColegas, leerGrupoGuardado, leerPaginaCerrada,
+  listarColegas, type EventoActividad, type GrupoColegas,
 } from "../servicioColegas";
 import { Cargando, ErrorCaja, fechaHora, useCarga } from "../ui";
 
@@ -29,12 +30,16 @@ interface PorDesarrollo {
 export function Metricas() {
   const [periodo, setPeriodo] = useState<Periodo>("30");
   const [abierto, setAbierto] = useState<string | null>(null);
+  // Con o sin las cuentas «de ZF» (por defecto, solo los colegas de afuera).
+  const [grupo, setGrupoEstado] = useState<GrupoColegas>(leerGrupoGuardado);
+  const setGrupo = (g: GrupoColegas) => { setGrupoEstado(g); guardarGrupo(g); };
   const act = useCarga(() => leerActividadColegas(desdeDe(periodo)), [periodo]);
   const colegas = useCarga(listarColegas, []);
   const cerrada = useCarga(leerPaginaCerrada, []);
 
   const r = useMemo(() => {
-    const ev = act.datos ?? [];
+    const { pasa, cantidadZF } = filtroGrupo(grupo, colegas.datos ?? []);
+    const ev = (act.datos ?? []).filter((a) => pasa(a.colega_id));
     const info = new Map((colegas.datos ?? []).map((c) => [c.id, c]));
     const pc = new Map<string, PorColega>();
     const pd = new Map<string, PorDesarrollo>();
@@ -77,14 +82,14 @@ export function Metricas() {
         if (a.tipo === "descarga_fotos") p.descargas++;
       }
     }
-    const conAcceso = (colegas.datos ?? []).filter((c) => c.usuario && c.acceso_activo).length;
+    const conAcceso = (colegas.datos ?? []).filter((c) => c.usuario && c.acceso_activo && pasa(c.id)).length;
     return {
-      tot, conAcceso,
+      tot, conAcceso, cantidadZF,
       colegas: [...pc.values()].sort((a, b) => (b.ultimo ?? "").localeCompare(a.ultimo ?? "")),
       desarrollos: [...pd.values()].sort((a, b) => b.vistas - a.vistas || b.precios - a.precios),
       propiedades: [...props.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => (b.vistas + b.fotos) - (a.vistas + a.fotos)),
     };
-  }, [act.datos, colegas.datos]);
+  }, [act.datos, colegas.datos, grupo]);
 
   if ((act.cargando && !act.datos) || (colegas.cargando && !colegas.datos)) return <Cargando />;
   if (act.error) return <ErrorCaja texto={act.error} reintentar={act.recargar} />;
@@ -99,7 +104,12 @@ export function Metricas() {
             <select value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
               {PERIODOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select></label>
+          <label className="adm-select"><span className="adm-sr">Qué colegas</span>
+            <select value={grupo} onChange={(e) => setGrupo(e.target.value as GrupoColegas)}>
+              {GRUPOS_COLEGAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select></label>
           <button type="button" className="adm-btn" onClick={() => { act.recargar(); colegas.recargar(); cerrada.recargar(); }}>Actualizar</button>
+          {grupo === "afuera" && r.cantidadZF ? <span className="adm-ayuda">No cuenta {r.cantidadZF === 1 ? "1 cuenta de ZF" : `${r.cantidadZF} cuentas de ZF`}</span> : null}
         </div>
         <div className="adm-com-acc">
           {cerrada.datos === true ? <span className="adm-chip verde">Página cerrada · solo con usuario</span>

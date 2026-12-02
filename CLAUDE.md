@@ -152,6 +152,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   contacto allá, notas, último pedido; solo admin). Panel → Colegas → pestaña «Contactos con desarrollos»
   (`admin/paginas/ContactosDesarrollos.tsx`, `/admin/colegas/contactos[?colega=id]`): agrupado por desarrollo,
   «Pedir lista ↗» abre WhatsApp con el mensaje y anota la fecha; «Contactos (N)» en cada colega. Va en los respaldos.
+- **Equipo de ZF en métricas y contactos (02/12, hecho en PRUEBA, falta OK para `main`; sin migración):**
+  «Es de ZF» marca al **equipo de ZF** (Fabián, Maxi, Pablo, Hernán), no solo «ve todos los precios». La casilla se
+  puede marcar aunque no tenga acceso a la página. Métricas (Resultados y Uso de la página): selector «Colegas de
+  afuera (sin los de ZF) / Solo los de ZF / Todos», por defecto «de afuera», recordado en la compu (`filtroGrupo` en
+  `servicioColegas.ts`; lo que no tiene colega cuenta como de afuera). «Contactos con desarrollos»: para elegir aparecen
+  solo los marcados «Es de ZF»; «Pedir lista» les escribe a ellos («¿Me podrás conseguir la lista…?»).
 - Supabase pausa el proyecto de PRUEBA (plan gratis) si no se usa unos días: el dominio deja de existir. Nahir lo
   reactiva en supabase.com (organización de la página de colegas, no la de «ZF Propiedades», que es del Panel de
   Marketing) → zf-colegas-pruebas → Restore project.
