@@ -17,6 +17,9 @@ import { PestanasColegas } from "./Colegas";
 const OTRO = "__otro__";
 const sinAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+/** «drive.google.com» de un link (para mostrarlo corto). */
+const sitioDe = (link: string) => { try { return new URL(link).hostname.replace(/^www\./, ""); } catch { return link; } };
+
 interface Grupo { clave: string; nombre: string; nuestro: boolean; filas: ContactoDesarrollo[] }
 
 export function ContactosDesarrollos() {
@@ -46,8 +49,8 @@ export function ContactosDesarrollos() {
       if (soloColega && c.colega_id !== soloColega) continue;
       const nuestro = !!c.desarrollo_id && nombresDes.has(c.desarrollo_id);
       const nombre = nuestro ? nombresDes.get(c.desarrollo_id!)! : (c.otro || "Desarrollo quitado");
-      const col = colegas.get(c.colega_id);
-      if (q && !sinAcentos(`${nombre} ${col?.nombre_apellido ?? ""} ${col?.inmobiliaria ?? ""} ${c.contacto} ${c.notas}`).includes(q)) continue;
+      const col = c.colega_id ? colegas.get(c.colega_id) : undefined;
+      if (q && !sinAcentos(`${nombre} ${col?.nombre_apellido ?? ""} ${col?.inmobiliaria ?? ""} ${c.contacto} ${c.notas} ${c.link ? "link lista" : ""}`).includes(q)) continue;
       const clave = nuestro ? `d:${c.desarrollo_id}` : `o:${sinAcentos(nombre)}`;
       const g = mapa.get(clave) ?? { clave, nombre, nuestro, filas: [] };
       g.filas.push(c);
@@ -69,11 +72,11 @@ export function ContactosDesarrollos() {
   if (carga.error || !datos) return <ErrorCaja texto={carga.error ?? "No se pudo cargar."} reintentar={carga.recargar} />;
 
   const nuevo = (desarrollo_id: string | null = null): DatosContacto => ({
-    colega_id: soloColega, desarrollo_id, otro: "", contacto: "", notas: "", ultimo_pedido: null,
+    colega_id: soloColega, link: "", desarrollo_id, otro: "", contacto: "", notas: "", ultimo_pedido: null,
   });
 
   const pedir = async (c: ContactoDesarrollo, nombreDes: string, wa: string) => {
-    const col = colegas.get(c.colega_id);
+    const col = c.colega_id ? colegas.get(c.colega_id) : undefined;
     const nombre = (col?.nombre_apellido ?? "").split(/\s+/)[0] ?? "";
     const texto = `Hola${nombre ? ` ${nombre}` : ""}! ¿Me podrás conseguir la lista de precios actualizada de ${nombreDes}${c.contacto ? ` (con ${c.contacto})` : ""}? ¡Gracias!`;
     window.open(`${wa}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
@@ -81,10 +84,18 @@ export function ContactosDesarrollos() {
     catch (e) { avisar("error", mensajeError(e)); }
   };
 
+  const abrirLista = async (c: ContactoDesarrollo) => {
+    window.open(c.link, "_blank", "noopener");
+    try { await marcarPedido(c.id, hoyISO()); carga.recargar(); }
+    catch (e) { avisar("error", mensajeError(e)); }
+  };
+
   const quitar = async (c: ContactoDesarrollo, nombreDes: string) => {
-    const col = colegas.get(c.colega_id);
+    const col = c.colega_id ? colegas.get(c.colega_id) : undefined;
     const ok = await confirmar({ titulo: "Quitar contacto", confirmar: "Quitar", peligro: true,
-      mensaje: <>Se borra que <b>{col?.nombre_apellido ?? "este colega"}</b> tiene contacto con <b>{nombreDes}</b>. No se puede recuperar.</> });
+      mensaje: col
+        ? <>Se borra que <b>{col.nombre_apellido}</b> tiene contacto con <b>{nombreDes}</b>{c.link ? " (y el link de la lista)" : ""}. No se puede recuperar.</>
+        : <>Se borra el link de la lista de <b>{nombreDes}</b>. No se puede recuperar.</> });
     if (!ok) return;
     setOcupado(true);
     try { await borrarContacto(c.id); avisar("ok", "Contacto quitado."); carga.recargar(); }
@@ -100,6 +111,7 @@ export function ContactosDesarrollos() {
       <PestanasColegas />
       <p className="adm-intro">Anotá quién del <b>equipo de ZF</b> tiene contacto con qué desarrollo (o desarrollista), para saber a quién pedirle,
         por ejemplo, la <b>lista de precios nueva</b>. «Pedir lista» abre WhatsApp con el mensaje listo y anota la fecha.
+        Si tenés el <b>link de la lista actualizada</b>, pegalo en el contacto: aparece «Abrir lista».
         <b> Es privado:</b> solo se ve en este panel.</p>
 
       <div className="adm-barra adm-com-barra">
@@ -112,37 +124,40 @@ export function ContactosDesarrollos() {
           ) : <span className="adm-ayuda">{total} {total === 1 ? "contacto anotado" : "contactos anotados"}</span>}
         </div>
         <div className="adm-com-acc">
-          <button type="button" className="adm-btn primario" onClick={() => setEditando(nuevo())} disabled={!equipo.length}
-                  title={!equipo.length ? "Primero marcá «Es de ZF» en la pestaña «Colegas»" : undefined}>+ Agregar contacto</button>
+          <button type="button" className="adm-btn primario" onClick={() => setEditando(nuevo())}>+ Agregar contacto o link</button>
         </div>
       </div>
 
       {!grupos.length ? (
         <div className="adm-vacio-caja adm-ayuda">
-          {total ? "Nada coincide con la búsqueda." : <>Todavía no anotaste contactos. Tocá «+ Agregar contacto»: elegís quién de ZF, el desarrollo y con quién habla.</>}
+          {total ? "Nada coincide con la búsqueda." : <>Todavía no anotaste contactos. Tocá «+ Agregar contacto o link»: elegís el desarrollo y quién de ZF tiene el contacto, o pegás el link de la lista.</>}
         </div>
       ) : grupos.map((g) => (
         <section key={g.clave} className="adm-tarjeta adm-ct-grupo">
           <div className="adm-ct-cab">
             <h3>{g.nombre} {!g.nuestro ? <span className="adm-chip gris">No está en la página</span> : null}</h3>
-            <span className="adm-ayuda">{g.filas.length} {g.filas.length === 1 ? "persona" : "personas"}</span>
+            <span className="adm-ayuda">{g.filas.length} {g.filas.length === 1 ? "anotado" : "anotados"}</span>
           </div>
           <div className="adm-tabla-caja">
             <table className="adm-tabla adm-ct-tabla">
-              <thead><tr><th>De ZF</th><th>Su contacto allá</th><th>Notas</th><th>Último pedido</th><th aria-label="Acciones" /></tr></thead>
+              <thead><tr><th>De ZF</th><th>Su contacto allá</th><th>Notas</th><th>Última vez</th><th aria-label="Acciones" /></tr></thead>
               <tbody>
                 {g.filas.map((c) => {
-                  const col: Colega | undefined = colegas.get(c.colega_id);
+                  const col: Colega | undefined = c.colega_id ? colegas.get(c.colega_id) : undefined;
                   const wa = col ? linkWhatsapp(col.telefono) : null;
                   return (
                     <tr key={c.id}>
-                      <td><b className="adm-sg-fuerte">{col?.nombre_apellido ?? "—"}</b>{col?.inmobiliaria ? <small className="adm-ct-sub">{col.inmobiliaria}</small> : null}</td>
+                      <td>{col ? <><b className="adm-sg-fuerte">{col.nombre_apellido}</b>{col.inmobiliaria ? <small className="adm-ct-sub">{col.inmobiliaria}</small> : null}</>
+                        : c.link ? <span className="adm-chip">Link de la lista</span> : <span className="adm-ayuda">—</span>}
+                        {c.link ? <small className="adm-ct-sub adm-ct-link" title={c.link}>{sitioDe(c.link)}</small> : null}</td>
                       <td>{c.contacto || <span className="adm-ayuda">—</span>}</td>
                       <td className="adm-ct-notas">{c.notas || <span className="adm-ayuda">—</span>}</td>
                       <td className="adm-nowrap">{fechaCorta(c.ultimo_pedido)}</td>
                       <td className="der adm-nowrap">
-                        {wa ? <button type="button" className="adm-btn chico primario" onClick={() => void pedir(c, g.nombre, wa)}>Pedir lista ↗</button>
-                          : <span className="adm-ayuda" title="Cargale el teléfono en la pestaña «Colegas»">Sin teléfono</span>}{" "}
+                        {c.link ? <><button type="button" className="adm-btn chico primario" onClick={() => void abrirLista(c)}
+                                            title="Abre la lista y anota la fecha de hoy">Abrir lista ↗</button>{" "}</> : null}
+                        {wa ? <button type="button" className={`adm-btn chico${c.link ? "" : " primario"}`} onClick={() => void pedir(c, g.nombre, wa)}>Pedir lista ↗</button>
+                          : col && !c.link ? <span className="adm-ayuda" title="Cargale el teléfono en la pestaña «Colegas»">Sin teléfono</span> : null}{" "}
                         <button type="button" className="adm-btn chico" onClick={() => setEditando({ ...c })}>Editar</button>{" "}
                         <button type="button" className="adm-btn chico texto-peligro" onClick={() => void quitar(c, g.nombre)} disabled={ocupado}>Quitar</button>
                       </td>
@@ -154,7 +169,7 @@ export function ContactosDesarrollos() {
           </div>
           <div className="adm-acciones izq">
             <button type="button" className="adm-btn chico" onClick={() => setEditando(g.nuestro ? nuevo(g.clave.slice(2)) : { ...nuevo(), otro: g.nombre })}>
-              + Otra persona con contacto acá</button>
+              + Otro contacto o link acá</button>
           </div>
         </section>
       ))}
@@ -164,7 +179,7 @@ export function ContactosDesarrollos() {
           <h3 className="adm-ct-sin-tit">Desarrollos sin ningún contacto anotado</h3>
           <div className="adm-ct-sin">
             {sinContacto.map((d) => (
-              <button key={d.id} type="button" className="adm-btn chico" onClick={() => setEditando(nuevo(d.id))} disabled={!equipo.length}>+ {d.nombre}</button>
+              <button key={d.id} type="button" className="adm-btn chico" onClick={() => setEditando(nuevo(d.id))}>+ {d.nombre}</button>
             ))}
           </div>
         </section>
@@ -207,9 +222,9 @@ function FormContacto({ fila, colegas: equipo, todos, desarrollos, onCerrar, onG
   return (
     <Modal titulo={f.id ? "Editar contacto" : "Agregar contacto"} abierta onCerrar={onCerrar} ancho={560}>
       <div className="adm-ct-form">
-        <label className="adm-campo"><span>Quién de ZF</span>
-          <select value={f.colega_id} onChange={(e) => poner("colega_id", e.target.value)}>
-            <option value="">Elegí…</option>
+        <label className="adm-campo"><span>Quién de ZF {f.link.trim() ? <small>(opcional: ya hay link)</small> : null}</span>
+          <select value={f.colega_id ?? ""} onChange={(e) => poner("colega_id", e.target.value || null)}>
+            <option value="">{f.link.trim() ? "Nadie (solo el link)" : "Elegí…"}</option>
             {[...equipo, ...todos.filter((c) => c.id === f.colega_id && !equipo.some((x) => x.id === c.id))]
               .map((c) => <option key={c.id} value={c.id}>{c.nombre_apellido}</option>)}
           </select>
@@ -224,11 +239,14 @@ function FormContacto({ fila, colegas: equipo, todos, desarrollos, onCerrar, onG
           <label className="adm-campo"><span>¿Cuál?</span>
             <input type="text" value={f.otro} maxLength={120} onChange={(e) => poner("otro", e.target.value)} placeholder="Nombre del desarrollo o del desarrollista" /></label>
         ) : null}
+        <label className="adm-campo"><span>Link de la lista actualizada <small>(opcional)</small></span>
+          <input type="url" value={f.link} maxLength={1000} onChange={(e) => poner("link", e.target.value)} placeholder="https://…" />
+          <small>Si el desarrollo tiene un link con la lista al día (Drive, web, etc.), pegalo acá. Con link, «Quién de ZF» es opcional.</small></label>
         <label className="adm-campo"><span>Su contacto allá <small>(opcional)</small></span>
           <input type="text" value={f.contacto} maxLength={200} onChange={(e) => poner("contacto", e.target.value)} placeholder="Ej.: Laura, del área comercial" /></label>
         <label className="adm-campo"><span>Notas <small>(opcional)</small></span>
           <textarea rows={3} value={f.notas} maxLength={1000} onChange={(e) => poner("notas", e.target.value)} placeholder="Ej.: le pasan la lista los primeros días del mes" /></label>
-        <label className="adm-campo"><span>Último pedido de lista <small>(opcional)</small></span>
+        <label className="adm-campo"><span>Última vez que se pidió o se miró la lista <small>(opcional)</small></span>
           <input type="date" value={f.ultimo_pedido ?? ""} onChange={(e) => poner("ultimo_pedido", e.target.value || null)} /></label>
       </div>
       <div className="adm-acciones">

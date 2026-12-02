@@ -158,6 +158,10 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   afuera (sin los de ZF) / Solo los de ZF / Todos», por defecto «de afuera», recordado en la compu (`filtroGrupo` en
   `servicioColegas.ts`; lo que no tiene colega cuenta como de afuera). «Contactos con desarrollos»: para elegir aparecen
   solo los marcados «Es de ZF»; «Pedir lista» les escribe a ellos («¿Me podrás conseguir la lista…?»).
+- **Link de la lista en Contactos (02/12, hecho en PRUEBA, falta OK para producción):** migración
+  `20261202140000_contactos_link_lista.sql` (solo agrega `contactos_desarrollo.link`, http/https; `colega_id` pasa a
+  opcional si hay link). Panel: campo «Link de la lista actualizada», botón «Abrir lista ↗» (anota la fecha en
+  «Última vez»). Para producción: respaldo → migración → comparar → `main`.
 - Supabase pausa el proyecto de PRUEBA (plan gratis) si no se usa unos días: el dominio deja de existir. Nahir lo
   reactiva en supabase.com (organización de la página de colegas, no la de «ZF Propiedades», que es del Panel de
   Marketing) → zf-colegas-pruebas → Restore project.
