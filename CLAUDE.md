@@ -142,12 +142,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `node scripts/supabase/cargar_ubicaciones.mjs [--ver] [--produccion --confirmo-produccion]` (no pisa las que ya
   tengan ubicación). Aproximadas (revisar con Nahir): Ignea 15, Cañitas Park y Foresta. Toscana 8 no tiene dirección.
   Para producción: respaldo → migración → `cargar_ubicaciones` → comparar lo público (solo cambia `ubicacion`) → `main`.
-- **Cuentas «de ZF» (02/12, hecho en PRUEBA, falta OK para producción):** migración
+- **Cuentas «de ZF» (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir):** migración
   `20261202120000_colegas_de_zf.sql` (columna `colegas.de_zf`; `estado_pagina()` la devuelve en `cuenta`). Panel →
   Colegas: casilla «Es de ZF (ve todos los precios)» (con confirmación) y etiqueta «De ZF». Página: con cuenta de ZF
   **o de administración**, `TablaDisponibles` muestra todos los precios (`preciosALaVista` en `servicios/cuenta.tsx`).
   Probado: un colega no puede marcarse solo; colega común 72 «Ver precio», cuenta de ZF ninguno.
-- **Contactos con desarrollos (02/12, hecho en PRUEBA, falta OK para producción):** migración
+- **Contactos con desarrollos (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; respaldo previo `respaldos/exportacion-2026-12-02T14-57-20-055Z.json`):** migración
   `20261202130000_contactos_desarrollos.sql` (tabla `contactos_desarrollo`: colega, desarrollo nuestro u «otro»,
   contacto allá, notas, último pedido; solo admin). Panel → Colegas → pestaña «Contactos con desarrollos»
   (`admin/paginas/ContactosDesarrollos.tsx`, `/admin/colegas/contactos[?colega=id]`): agrupado por desarrollo,
