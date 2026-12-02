@@ -23,6 +23,7 @@ const MENU = [
 function tituloDe(path: string): string {
   if (path === "/admin" || path === "/admin/") return "Resumen general";
   if (path.startsWith("/admin/actividad")) return "Historial de actividad";
+  if (path.startsWith("/admin/desarrollos/contactos")) return "Desarrollos · Contactos";
   if (path.startsWith("/admin/desarrollos/nuevo")) return "Nuevo desarrollo";
   if (path.startsWith("/admin/desarrollos/")) return "Desarrollo";
   if (path.startsWith("/admin/terceros/nuevo")) return "Nueva propiedad de terceros";

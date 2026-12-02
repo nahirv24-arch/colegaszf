@@ -228,29 +228,56 @@ export interface ContactoDesarrollo {
   /** Con quién habla el colega allá. */
   contacto: string;
   notas: string;
+  /** Orden dentro del desarrollo (0 = a quién pedirle primero). */
+  orden: number;
   /** Última vez que le pedimos la lista («AAAA-MM-DD»). */
   ultimo_pedido: string | null;
   creado_en: string;
 }
 
-export type DatosContacto = Omit<ContactoDesarrollo, "id" | "creado_en"> & { id?: string };
-
 export async function listarContactos(): Promise<ContactoDesarrollo[]> {
-  return revisar(await sb().from("contactos_desarrollo").select("id,colega_id,link,desarrollo_id,otro,contacto,notas,ultimo_pedido,creado_en")
-    .order("creado_en")) as ContactoDesarrollo[];
+  return revisar(await sb().from("contactos_desarrollo").select("id,colega_id,link,desarrollo_id,otro,contacto,notas,orden,ultimo_pedido,creado_en")
+    .order("orden").order("creado_en")) as ContactoDesarrollo[];
 }
 
-export async function guardarContacto(c: DatosContacto): Promise<void> {
-  const datos = {
-    colega_id: c.colega_id || null, link: (c.link ?? "").trim(),
-    desarrollo_id: c.desarrollo_id || null, otro: c.desarrollo_id ? "" : c.otro.trim(),
-    contacto: c.contacto.trim(), notas: c.notas.trim(), ultimo_pedido: c.ultimo_pedido || null,
-  };
-  if (datos.link && !/^https?:\/\/\S+$/i.test(datos.link)) throw new ErrorPanel("El link tiene que empezar con http:// o https:// (copialo entero desde el navegador).");
-  if (!datos.colega_id && !datos.link) throw new ErrorPanel("Elegí quién de ZF o pegá el link de la lista.");
-  if (!datos.desarrollo_id && !datos.otro) throw new ErrorPanel("Elegí el desarrollo o escribí cuál es.");
-  if (c.id) revisar(await sb().from("contactos_desarrollo").update(datos).eq("id", c.id).select("id").single());
-  else revisar(await sb().from("contactos_desarrollo").insert(datos).select("id").single());
+/** Un desarrollo de la tabla de contactos: nuestro (desarrollo_id) u «otro» (nombre). */
+export interface ClaveContactos { desarrollo_id: string | null; otro: string }
+
+/**
+ * Guarda de una vez los contactos de un desarrollo: las personas de ZF en orden y el link de la lista.
+ * `filas` son las que ya existen para ese desarrollo: se borran las personas que se quitaron y se agregan las nuevas.
+ * El link va en una fila propia, sin persona.
+ */
+export async function guardarContactosDesarrollo(clave: ClaveContactos, personas: readonly string[], link: string,
+                                                 filas: readonly ContactoDesarrollo[]): Promise<void> {
+  const desarrollo_id = clave.desarrollo_id || null;
+  const otro = desarrollo_id ? "" : clave.otro.trim();
+  const url = link.trim();
+  if (!desarrollo_id && !otro) throw new ErrorPanel("Escribí el nombre del desarrollo.");
+  if (url && !/^https?:\/\/\S+$/i.test(url)) throw new ErrorPanel("El link tiene que empezar con http:// o https:// (copialo entero desde el navegador).");
+  if (url.length > 1000) throw new ErrorPanel("El link es demasiado largo.");
+  const tabla = () => sb().from("contactos_desarrollo");
+  const conPersona = filas.filter((f) => f.colega_id);
+  const soloLink = filas.filter((f) => !f.colega_id);
+  // Personas: borrar las quitadas, actualizar orden de las que siguen, agregar las nuevas.
+  const quitar = conPersona.filter((f) => !personas.includes(f.colega_id!)).map((f) => f.id);
+  // Si una persona aparecía dos veces, queda una sola.
+  const usadas = new Set<string>();
+  for (const f of conPersona) { if (personas.includes(f.colega_id!) && usadas.has(f.colega_id!)) quitar.push(f.id); usadas.add(f.colega_id!); }
+  if (quitar.length) revisar(await tabla().delete().in("id", quitar));
+  for (const [orden, colega_id] of personas.entries()) {
+    const ya = conPersona.find((f) => f.colega_id === colega_id && !quitar.includes(f.id));
+    if (ya) revisar(await tabla().update({ orden, otro, link: "" }).eq("id", ya.id).select("id").single());
+    else revisar(await tabla().insert({ colega_id, desarrollo_id, otro, orden }).select("id").single());
+  }
+  // Link: una sola fila sin persona.
+  const [primera, ...sobran] = soloLink;
+  if (url) {
+    if (primera) revisar(await tabla().update({ link: url, otro, orden: 0 }).eq("id", primera.id).select("id").single());
+    else revisar(await tabla().insert({ colega_id: null, link: url, desarrollo_id, otro }).select("id").single());
+  }
+  const borrarLinks = [...(url ? sobran : soloLink)].map((f) => f.id);
+  if (borrarLinks.length) revisar(await tabla().delete().in("id", borrarLinks));
 }
 
 export async function borrarContacto(id: string): Promise<void> {

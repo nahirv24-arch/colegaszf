@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import "./admin.css";
 import "./dashboard.css";
 import { Diseno } from "./Diseno";
@@ -68,7 +68,8 @@ export default function AdminApp() {
               <Route path="unidades" element={<ElegirDesarrollo destino="unidades" titulo="Unidades disponibles" />} />
               <Route path="multimedia" element={<ElegirDesarrollo destino="multimedia" titulo="Material multimedia" />} />
               <Route path="colegas" element={<Colegas />} />
-              <Route path="colegas/contactos" element={<ContactosDesarrollos />} />
+              <Route path="desarrollos/contactos" element={<ContactosDesarrollos />} />
+              <Route path="colegas/contactos" element={<IrAContactos />} />
               <Route path="metricas" element={<MetricasPanel />} />
               <Route path="metricas/:pestana" element={<MetricasPanel />} />
               <Route path="configuracion" element={<Configuracion />} />
@@ -97,4 +98,10 @@ function Protegido({ children }: { readonly children: React.ReactNode }) {
   if (estado.tipo === "admin") return <>{children}</>;
   if (estado.tipo === "recuperando") return <Navigate to="/admin/nueva-contrasena" replace />;
   return <Navigate to="/admin/ingresar" replace />;
+}
+
+/** La pantalla de contactos pasó de Colegas a Desarrollos (02/12/2026): los links viejos siguen andando. */
+function IrAContactos() {
+  const { search } = useLocation();
+  return <Navigate to={`/admin/desarrollos/contactos${search}`} replace />;
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, NavLink, useSearchParams } from "react-router";
 import { listarDesarrollos, type ResumenDesarrollo } from "../servicio";
 import { Cargando, ChipEstado, ErrorCaja, fechaHora, useCarga } from "../ui";
 import { OrdenDesarrollos } from "./OrdenDesarrollos";
@@ -24,6 +24,16 @@ function pasa(d: ResumenDesarrollo, f: Filtro): boolean {
 
 const sinAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+/** Pestañas de «Desarrollos»: la lista y los contactos (02/12/2026). */
+export function PestanasDesarrollos() {
+  return (
+    <nav className="adm-pestanas adm-pestanas-sec" aria-label="Secciones de desarrollos">
+      <NavLink to="/admin/desarrollos" end className={({ isActive }) => (isActive ? "activo" : undefined)}>Desarrollos</NavLink>
+      <NavLink to="/admin/desarrollos/contactos" className={({ isActive }) => (isActive ? "activo" : undefined)}>Contactos (quién tiene la lista)</NavLink>
+    </nav>
+  );
+}
+
 export function ListaDesarrollos() {
   const { datos, cargando, error, recargar } = useCarga(listarDesarrollos, []);
   const [params, setParams] = useSearchParams();
@@ -36,6 +46,7 @@ export function ListaDesarrollos() {
 
   return (
     <div className="adm-pagina">
+      <PestanasDesarrollos />
       <div className="adm-barra">
         <label className="adm-buscar"><span className="adm-sr">Buscar por nombre</span>
           <input type="search" placeholder="Buscar por nombre…" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></label>
