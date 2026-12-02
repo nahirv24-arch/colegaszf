@@ -5,6 +5,7 @@ import "./dashboard.css";
 import { Diseno } from "./Diseno";
 import { Actividad } from "./paginas/Actividad";
 import { Colegas } from "./paginas/Colegas";
+import { ContactosDesarrollos } from "./paginas/ContactosDesarrollos";
 import { Configuracion } from "./paginas/Configuracion";
 import { Dashboard } from "./paginas/Dashboard";
 import { EditarDesarrollo } from "./paginas/EditarDesarrollo";
@@ -67,6 +68,7 @@ export default function AdminApp() {
               <Route path="unidades" element={<ElegirDesarrollo destino="unidades" titulo="Unidades disponibles" />} />
               <Route path="multimedia" element={<ElegirDesarrollo destino="multimedia" titulo="Material multimedia" />} />
               <Route path="colegas" element={<Colegas />} />
+              <Route path="colegas/contactos" element={<ContactosDesarrollos />} />
               <Route path="metricas" element={<MetricasPanel />} />
               <Route path="metricas/:pestana" element={<MetricasPanel />} />
               <Route path="configuracion" element={<Configuracion />} />
