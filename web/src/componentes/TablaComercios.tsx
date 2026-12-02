@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import type { Propiedad } from "../tipos/datos";
 import { FotosPropiedad } from "./FotosPropiedad";
 import { registrar } from "../servicios/cuenta";
-import { antiguedadTexto, filaDePropiedad, metros, OPERACIONES, precioCompleto } from "../utilidades/comercios";
+import { antiguedadTexto, filaDePropiedad, metros, precioCompleto } from "../utilidades/comercios";
 import { linkSeguro } from "../utilidades/propiedades";
 
 const plural = (t: string) => (/[aeiouáéíóú]$/i.test(t) ? `${t}s` : /[xsh]$/i.test(t) ? t : `${t}es`);
@@ -17,9 +17,8 @@ export function TablaComercios({ lista }: { readonly lista: readonly Propiedad[]
   const columnas = 7 + (lista[0]?.categoria === "tercero" ? 2 : 0);
   const hayFotos = lista.some((p) => p.fotos?.length);
   const vistas = filtro ? filas.filter((f) => f.tipo === filtro) : filas;
-  // Terceros: sin «Operación»; muestra antigüedad, si ZF tiene la llave y la escritura.
+  // Sin «Operación» (02/12/2026). Locales / oficinas: «En renta». Terceros: muestra antigüedad, si ZF tiene la llave y la escritura.
   const conLlave = lista[0]?.categoria === "tercero";
-  const operacion = (o: string) => OPERACIONES.find(([k]) => k === o)?.[1] ?? "";
 
   return (
     <>
@@ -37,8 +36,8 @@ export function TablaComercios({ lista }: { readonly lista: readonly Propiedad[]
         <table className="disp comercios">
           <thead>
             <tr>
-              <th>Tipo</th>{conLlave ? null : <th>Operación</th>}<th>Dirección</th><th>Barrio</th>
-              <th>m² totales</th>{conLlave ? <th>Antigüedad</th> : null}<th>Precio</th>{conLlave ? <><th>Llave</th><th>Escritura</th></> : null}
+              <th>Tipo</th><th>Dirección</th><th>Barrio</th>
+              <th>m² totales</th>{conLlave ? <th>Antigüedad</th> : <th>En renta</th>}<th>Precio</th>{conLlave ? <><th>Llave</th><th>Escritura</th></> : null}
               <th aria-label="Ficha" />
             </tr>
           </thead>
@@ -51,11 +50,10 @@ export function TablaComercios({ lista }: { readonly lista: readonly Propiedad[]
                 <Fragment key={f.id}>
                 <tr id={f.id} className={abiertaEsta ? "con-fotos" : undefined}>
                   <td>{f.tipo || "—"}</td>
-                  {conLlave ? null : <td>{operacion(f.operacion) || "—"}</td>}
                   <td className="uni">{f.direccion}</td>
                   <td>{f.barrio || "—"}</td>
                   <td className="num">{metros(f.m2_totales)}</td>
-                  {conLlave ? <td className="antig">{antiguedadTexto(f.antiguedad)}</td> : null}
+                  {conLlave ? <td className="antig">{antiguedadTexto(f.antiguedad)}</td> : <td>{f.renta || "—"}</td>}
                   <td className="num precio">{precioCompleto(f)}</td>
                   {conLlave ? <><td>{f.llave || "—"}</td><td>{f.escritura || "—"}</td></> : null}
                   <td className="ficha">
