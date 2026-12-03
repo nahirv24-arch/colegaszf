@@ -31,10 +31,10 @@ export default function AdminApp() {
     const titulo = document.title;
     document.title = "Panel · Material para colegas · ZF";
     document.body.classList.add("adm-body");
-    // Ícono oscuro en la pestaña, para distinguir el panel de la página de colegas.
+    // Ícono rojo (cuadrado con el logo blanco, 03/12/2026) en la pestaña, para distinguir el panel de la página de colegas.
     const icono = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     const iconoAntes = icono?.getAttribute("href") ?? null;
-    icono?.setAttribute("href", "/media/general/icono-panel.png");
+    icono?.setAttribute("href", "/media/general/icono-panel-rojo.png");
     return () => {
       meta.remove(); document.title = titulo; document.body.classList.remove("adm-body");
       if (icono && iconoAntes) icono.setAttribute("href", iconoAntes);

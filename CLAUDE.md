@@ -209,6 +209,8 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
 - **Contactos: «Listo» quita «Pendiente» y «Marcar todos pendientes» (03/12, EN PRODUCCIÓN desde el 03/12 con OK
   de Nahir; sin migración):** al tildar «Listo» se apaga `desactualizado` de ese desarrollo; el botón (con confirmación) prende
   `desactualizado` en todos los nuestros que faltan (`cambiarDesactualizadoVarios` en `servicio.ts`).
+- **Ícono del panel rojo (03/12, commit en `desarrollo`, falta OK para `main`):** `media/general/icono-panel-rojo.png`
+  (cuadrado rojo de ZF con el logo blanco, 256 px); `AdminApp.tsx` lo pone en la pestaña. `icono-panel.png` (negro) queda sin uso.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
