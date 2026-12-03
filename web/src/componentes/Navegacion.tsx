@@ -4,7 +4,7 @@ import { useEstadoDatos, useUrlMedio } from "../servicios/contexto";
 import { useCuenta } from "../servicios/cuenta";
 import { useHash } from "../utilidades/hash";
 
-type Seccion = "inicio" | "desarrollos" | "terceros" | "comercios";
+type Seccion = "inicio" | "desarrollos" | "mapa" | "terceros" | "comercios";
 
 /** Secciones del inicio que se abren con "#" (cualquier otro "#" es la ficha de un desarrollo). */
 const ANCLAS_INICIO = new Set(["", "categorias"]);
@@ -15,13 +15,18 @@ const arriba = () => window.scrollTo(0, 0);
 function useSeccion(): Seccion {
   const { pathname } = useLocation();
   const hash = useHash();
-  const enInicio = (pathname === "/" || pathname === "/index.html") && (ANCLAS_INICIO.has(hash) || hash === "desarrollos");
+  const enInicio = (pathname === "/" || pathname === "/index.html") && (ANCLAS_INICIO.has(hash) || hash === "desarrollos" || hash === "ubicaciones");
   const [enGrilla, setEnGrilla] = useState(false);
+  const [enMapa, setEnMapa] = useState(false);
   useEffect(() => {
     if (!enInicio) return;
     const medir = () => {
       const g = document.getElementById("desarrollos");
       setEnGrilla(!!g && g.getBoundingClientRect().top <= 120);
+      // «Mapa» (03/12/2026): la sección Ubicaciones llegó arriba, o ya se bajó hasta el final y está a la vista.
+      const m = document.getElementById("ubicaciones");
+      const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      setEnMapa(!!m && (m.getBoundingClientRect().top <= 120 || (alFinal && m.getBoundingClientRect().top < window.innerHeight)));
     };
     medir();
     window.addEventListener("scroll", medir, { passive: true });
@@ -31,7 +36,7 @@ function useSeccion(): Seccion {
   if (pathname === "/terceros") return "terceros";
   if (pathname === "/comercios") return "comercios";
   if (!enInicio) return "desarrollos"; // ficha de un desarrollo
-  return enGrilla ? "desarrollos" : "inicio";
+  return enMapa ? "mapa" : enGrilla ? "desarrollos" : "inicio";
 }
 
 /** Barra fija de arriba: transparente sobre la foto de portada y blanca cuando se baja. */
@@ -76,6 +81,11 @@ export function BarraNavegacion() {
         ? <a href="#desarrollos" className={clase} aria-current={actual} onClick={cerrar}>{texto}</a>
         : <Link to="/#desarrollos" className={clase} aria-current={actual} onClick={cerrar}>{texto}</Link>;
     }
+    if (s === "mapa") {
+      return enRaiz
+        ? <a href="#ubicaciones" className={clase} aria-current={actual} onClick={cerrar}>{texto}</a>
+        : <Link to="/#ubicaciones" className={clase} aria-current={actual} onClick={cerrar}>{texto}</Link>;
+    }
     return <Link to={`/${s}`} className={clase} aria-current={actual} onClick={() => { cerrar(); arriba(); }}>{texto}</Link>;
   };
 
@@ -92,8 +102,9 @@ export function BarraNavegacion() {
         <nav id="barra-nav-enlaces" aria-label="Secciones">
           {enlace("inicio", "Inicio")}
           {enlace("desarrollos", "Desarrollos")}
+          {enlace("mapa", "Mapa")}
           {enlace("terceros", "Terceros")}
-          {enlace("comercios", "Locales / oficinas")}
+          {enlace("comercios", "Locales")}
           {cuenta ? (
             <span className="cuenta">
               <span className="quien">{cuenta.nombre.trim().split(/\s+/)[0]}</span>

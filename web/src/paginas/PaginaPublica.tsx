@@ -6,7 +6,7 @@ import { Ficha } from "./Ficha";
 import { Inicio } from "./Inicio";
 
 /** Secciones del inicio a las que se puede ir con "#". Un desarrollo con ese mismo id tendría prioridad. */
-const ANCLAS = new Set(["categorias", "desarrollos"]);
+const ANCLAS = new Set(["categorias", "desarrollos", "ubicaciones"]);
 
 /**
  * La página pública vive en "/" y elige qué mostrar según lo que va después del "#",
