@@ -74,6 +74,11 @@ function ficha(p: PuntoMapa, conMaterial: boolean): HTMLElement {
   return caja;
 }
 
+/** Círculo con la cantidad de desarrollos que quedan muy juntos a ese zoom (03/12/2026). */
+const GRUPO = (n: number) => L.divIcon({ className: "pin-grupo", html: `<span>${n}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+/** Distancia (en píxeles de pantalla) por debajo de la cual dos pines se juntan en un círculo. */
+const JUNTOS = 38;
+
 const limites = (puntos: readonly PuntoMapa[]) => L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number]));
 
 /** conMaterial = false en el mapa para clientes (/mapa): la ficha del pin no tiene «Ver material» ni «Para tu cliente».
@@ -84,6 +89,9 @@ export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }:
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const marcas = useRef(new Map<string, L.Marker>());
+  /** Pin que no se junta con otros (el que tiene la ficha abierta o al que se está yendo). */
+  const fijo = useRef<string | null>(null);
+  const reagrupar = useRef<() => void>(() => {});
   const [activo, setActivo] = useState<string | null>(null);
   const [aviso, setAviso] = useState(true);
 
@@ -113,21 +121,66 @@ export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }:
     nodo.addEventListener("touchstart", dosDedos, { passive: true });
 
     for (const p of puntos) {
-      const mk = L.marker([p.lat, p.lng], { icon: PIN(false), title: p.nombre, alt: p.nombre, riseOnHover: true })
-        .addTo(m)
+      const mk = L.marker([p.lat, p.lng], { icon: PIN(false), alt: p.nombre, riseOnHover: true })
         .bindPopup(() => ficha(p, conMaterial), {
           maxWidth: 260, minWidth: 220, autoPanPadding: [24, 24], className: "pin-popup",
         });
-      mk.on("popupopen", () => { mk.setIcon(PIN(true)); mk.setZIndexOffset(1000); setActivo(p.id); activar(); });
-      mk.on("popupclose", () => { mk.setIcon(PIN(false)); mk.setZIndexOffset(0); setActivo((a) => (a === p.id ? null : a)); });
+      // Con mouse, el nombre aparece al pasar por encima del pin.
+      if (!tactil) mk.bindTooltip(p.nombre, { direction: "top", offset: [0, -38], className: "pin-nombre" });
+      mk.on("popupopen", () => { mk.setIcon(PIN(true)); mk.setZIndexOffset(1000); mk.closeTooltip(); fijo.current = p.id; setActivo(p.id); activar(); });
+      mk.on("popupclose", () => {
+        mk.setIcon(PIN(false)); mk.setZIndexOffset(0); setActivo((a) => (a === p.id ? null : a));
+        if (fijo.current === p.id) { fijo.current = null; reagrupar.current(); }
+      });
       marcas.current.set(p.id, mk);
     }
+
+    // Pines muy juntos (por ejemplo, los de Nueva Córdoba con el mapa lejos) se muestran como un círculo con
+    // la cantidad. Al tocarlo, el mapa se acerca hasta que se separan.
+    const grupos = L.layerGroup().addTo(m);
+    const agrupar = () => {
+      grupos.clearLayers();
+      // Se van uniendo los dos grupos más cercanos hasta que ninguno quede encimado con otro.
+      type Grupo = { ps: PuntoMapa[]; x: number; y: number };
+      const lista: Grupo[] = puntos.map((p) => { const xy = m.latLngToLayerPoint([p.lat, p.lng]); return { ps: [p], x: xy.x, y: xy.y }; });
+      const unible = (g: Grupo) => !g.ps.some((p) => p.id === fijo.current);
+      if (m.getZoom() < 18) {
+        for (;;) {
+          let mejor: [number, number, number] | null = null;
+          for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
+            const gi = lista[i]!, gj = lista[j]!;
+            if (!unible(gi) || !unible(gj)) continue;
+            const d = Math.hypot(gi.x - gj.x, gi.y - gj.y);
+            if (d < (gi.ps.length > 1 || gj.ps.length > 1 ? JUNTOS + 8 : JUNTOS) && (!mejor || d < mejor[2])) mejor = [i, j, d];
+          }
+          if (!mejor) break;
+          const gi = lista[mejor[0]]!, gj = lista[mejor[1]]!;
+          const n = gi.ps.length + gj.ps.length;
+          lista[mejor[0]] = { ps: [...gi.ps, ...gj.ps], x: (gi.x * gi.ps.length + gj.x * gj.ps.length) / n, y: (gi.y * gi.ps.length + gj.y * gj.ps.length) / n };
+          lista.splice(mejor[1], 1);
+        }
+      }
+      for (const g of lista) {
+        if (g.ps.length === 1) { const mk = marcas.current.get(g.ps[0]!.id)!; if (!m.hasLayer(mk)) mk.addTo(m); continue; }
+        for (const p of g.ps) { const x = marcas.current.get(p.id)!; if (m.hasLayer(x)) x.remove(); }
+        const lim = L.latLngBounds(g.ps.map((p) => [p.lat, p.lng] as [number, number]));
+        const c = m.layerPointToLatLng([g.x, g.y]);
+        const mk = L.marker(c, { icon: GRUPO(g.ps.length), keyboard: true, alt: `${g.ps.length} desarrollos` })
+          .on("click", () => { activar(); m.flyToBounds(lim, { padding: [80, 80], maxZoom: 17, duration: 0.6 }); });
+        if (!tactil) mk.bindTooltip(g.ps.map((p) => p.nombre).join(" · "), { direction: "top", offset: [0, -22], className: "pin-nombre" });
+        grupos.addLayer(mk);
+      }
+    };
+    reagrupar.current = agrupar;
+    m.on("zoomend", agrupar);
     const elegido = inicial ? puntos.find((p) => p.id === inicial) : undefined;
     if (elegido) {
       // Link de un desarrollo: el mapa abre en su pin, con la ficha abierta (los demás siguen a la vista).
+      fijo.current = elegido.id;
       m.setView([elegido.lat, elegido.lng], 15);
+      agrupar();
       marcas.current.get(elegido.id)?.openPopup();
-    } else m.fitBounds(limites(puntos), { padding: [36, 36], maxZoom: 16 });
+    } else { m.fitBounds(limites(puntos), { padding: [36, 36], maxZoom: 16 }); agrupar(); }
     const obs = new ResizeObserver(() => m.invalidateSize());
     obs.observe(nodo);
     const lista = marcas.current;
@@ -136,6 +189,8 @@ export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }:
       nodo.removeEventListener("touchstart", dosDedos);
       m.remove();
       mapa.current = null;
+      fijo.current = null;
+      reagrupar.current = () => {};
       lista.clear();
     };
   }, [puntos, conMaterial, inicial]);
@@ -157,6 +212,8 @@ export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }:
     const mk = marcas.current.get(p.id);
     if (!m || !mk) return;
     m.closePopup();
+    fijo.current = p.id; // que su pin no quede dentro de un círculo
+    reagrupar.current();
     m.flyTo([p.lat, p.lng], Math.max(m.getZoom(), 16), { duration: 0.6 });
     m.once("moveend", () => mk.openPopup());
   };
@@ -179,8 +236,11 @@ export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }:
           {puntos.map((p) => (
             <li key={p.id}>
               <button type="button" className={activo === p.id ? "activo" : undefined} aria-pressed={activo === p.id} onClick={() => ir(p)}>
-                <span className="ml-nom">{p.nombre}</span>
-                {p.direccion ? <span className="ml-dir">{p.direccion}</span> : null}
+                {p.foto ? <img className="ml-foto" src={p.foto} alt="" loading="lazy" /> : <span className="ml-foto vacia" aria-hidden="true" />}
+                <span className="ml-txt">
+                  <span className="ml-nom">{p.nombre}</span>
+                  {p.direccion ? <span className="ml-dir">{p.direccion}</span> : null}
+                </span>
               </button>
             </li>
           ))}

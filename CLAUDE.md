@@ -216,6 +216,10 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   Inicio · Desarrollos · Mapa (`/#ubicaciones`, subrayado cuando la sección está arriba o al final) · Terceros · Locales
   (antes «Locales / oficinas»; el resto de la página no cambia). «ubicaciones» se suma a las anclas del inicio
   (`PaginaPublica.tsx`) y a `scroll-margin-top`.
+- **Mapa más lindo (03/12, commit en `desarrollo`, falta OK para `main`; solo estilo, sin migración):** fondo cálido
+  (filtro sobre OpenStreetMap; los mapas de CARTO piden clave), caja redondeada con sombra, pines muy juntos se unen en un
+  círculo rojo con la cantidad (agrupado propio en `MapaDesarrollos.tsx`, sin librerías; al tocarlo se acerca), nombre al
+  pasar el mouse, ficha redondeada y lista con la foto de cada desarrollo (o un pin si no tiene).
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
