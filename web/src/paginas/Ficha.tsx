@@ -137,8 +137,6 @@ export function Ficha({ e, logo }: Props) {
         <p className="spec">
           Posesión: {e.posesion ? e.posesion : "a confirmar"}{"  "}<span>/</span>{"  "}Gastos de posesión: {e.gastos ? e.gastos : "a confirmar"}
         </p>
-        {e.ubicacion && Number.isFinite(e.ubicacion.lat) && Number.isFinite(e.ubicacion.lng)
-          ? <CompartirMapa id={e.id} nombre={e.nombre} /> : null}
         <div className="filas">
           {PUNTOS.map(([clave, titulo, descripcion]) => {
             const s = seccion(clave);
@@ -146,6 +144,8 @@ export function Ficha({ e, logo }: Props) {
                                 etiqueta={s.etiqueta} contenido={s.contenido} />;
           })}
         </div>
+        {e.ubicacion && Number.isFinite(e.ubicacion.lat) && Number.isFinite(e.ubicacion.lng)
+          ? <CompartirMapa id={e.id} nombre={e.nombre} /> : null}
       </main>
       <Pie />
       {visor ? <Visor lista={visor.lista} inicio={visor.n} descargas={visor.descargas} rotulos={visor.rotulos} onCerrar={() => setVisor(null)} /> : null}

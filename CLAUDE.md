@@ -183,7 +183,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (en `/mapa` la ficha del pin no tiene «Ver material»). Para producción: respaldo → migración → `main`.
 - **Pasarle el mapa a un cliente (03/12, commit en `desarrollo`, falta OK para `main`; sin migración):** inicio →
   debajo del mapa, recuadro «¿Querés mostrarle el mapa a un cliente?» con «Mandar por WhatsApp» y «Copiar link»
-  (`componentes/CompartirMapa.tsx`, links en `utilidades/compartirMapa.ts`). Ficha de cada desarrollo con ubicación y
+  (`componentes/CompartirMapa.tsx`, links en `utilidades/compartirMapa.ts`). Al final de la ficha de cada desarrollo con ubicación y en la
   ficha del pin: «Mandale la ubicación a tu cliente» → `/mapa?d=<id>` (abre centrado en ese pin, con su ficha abierta).
   En `/mapa` no aparece nada de compartir. Panel → desarrollo → «Ubicación»: el campo «Dirección» ahora también tiene
   «Guardar dirección» (va al borrador, se ve al «Publicar cambios», como desde «Datos»).
