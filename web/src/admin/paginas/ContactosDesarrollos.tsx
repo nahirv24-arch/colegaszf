@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { cambiarDesactualizado, leerPendientesActualizacion, listarDesarrollos, mensajeError } from "../servicio";
+import { cambiarDesactualizado, cambiarDesactualizadoVarios, leerPendientesActualizacion, listarDesarrollos, mensajeError } from "../servicio";
 import {
   desmarcarActualizados, guardarContactosDesarrollo, leerActualizados, leerUltimas, linkWhatsapp, listarColegas, listarContactos,
   marcarActualizado, marcarPedido, type Actualizados, type ClaveContactos, type Colega, type ContactoDesarrollo,
@@ -124,7 +124,29 @@ export function ContactosDesarrollos() {
     if (si) nuevo[f.clave] = hoyISO(); else delete nuevo[f.clave];
     setAct(nuevo);
     try { setAct(await marcarActualizado(f.clave, si ? hoyISO() : null)); }
-    catch (e) { setAct(antes); avisar("error", mensajeError(e)); }
+    catch (e) { setAct(antes); avisar("error", mensajeError(e)); return; }
+    // Al marcarlo «Listo», deja de figurar «Pendiente de actualización» en la página.
+    const id = f.id.desarrollo_id;
+    if (si && f.nuestro && id && pendientes.has(id)) {
+      try {
+        await cambiarDesactualizado(id, false);
+        setPend((p) => { const n = new Set(p ?? pendientes); n.delete(id); return n; });
+        avisar("ok", `«${f.nombre}» listo: ya no figura «Pendiente de actualización» en la página.`);
+      } catch (e) { avisar("error", mensajeError(e)); }
+    }
+  };
+  const marcarTodosPendientes = async () => {
+    const ids = todas.filter((f) => f.nuestro && f.id.desarrollo_id).map((f) => f.id.desarrollo_id!).filter((id) => !pendientes.has(id));
+    if (!ids.length) return;
+    const ok = await confirmar({ titulo: "Marcar todos pendientes", confirmar: "Marcar todos pendientes",
+      mensaje: <>Los <b>{ids.length}</b> desarrollos que faltan pasan a «Pendiente de actualización» en la página de colegas <b>enseguida</b>
+        (foto apenas borrosa y aviso en la ficha). No se borra nada. Cada uno se quita al marcarlo «Listo» o tocando su casilla.</> });
+    if (!ok) return;
+    try {
+      await cambiarDesactualizadoVarios(ids, true);
+      setPend(new Set([...pendientes, ...ids]));
+      avisar("ok", `${ids.length} desarrollos marcados «Pendiente de actualización».`);
+    } catch (e) { avisar("error", mensajeError(e)); }
   };
   const desmarcarTodos = async () => {
     const ok = await confirmar({ titulo: "Desmarcar todos", confirmar: "Desmarcar todos",
@@ -178,6 +200,9 @@ export function ContactosDesarrollos() {
           <span className="adm-ayuda"><b className="adm-ctd-cuenta">{cuantosAct} de {todas.length}</b> actualizados</span>
           {cuantosAct ? <button type="button" className="adm-btn" onClick={() => void desmarcarTodos()}
                                 title="Para empezar una ronda nueva">Desmarcar todos</button> : null}
+          {todas.some((f) => f.nuestro && f.id.desarrollo_id && !pendientes.has(f.id.desarrollo_id))
+            ? <button type="button" className="adm-btn" onClick={() => void marcarTodosPendientes()}
+                      title="Todos figuran «Pendiente de actualización» en la página">Marcar todos pendientes</button> : null}
           <button type="button" className="adm-btn" onClick={() => setEditando(nuevoOtro())}
                   title="Un desarrollo o desarrollista que no está en la página">+ Otro desarrollo</button>
         </div>

@@ -180,6 +180,12 @@ export async function cambiarDesactualizado(id: string, desactualizado: boolean)
   revisar(await sb().from("desarrollos").update({ desactualizado }).eq("id", id).select("id").single());
 }
 
+/** Lo mismo para varios desarrollos de una vez (Contactos → «Marcar todos pendientes», 03/12/2026). */
+export async function cambiarDesactualizadoVarios(ids: readonly string[], desactualizado: boolean): Promise<void> {
+  if (!ids.length) return;
+  revisar(await sb().from("desarrollos").update({ desactualizado }).in("id", [...ids]).select("id"));
+}
+
 /** Pin del mapa del inicio (efecto inmediato, sin publicar). null = sacarlo del mapa. */
 export async function cambiarUbicacion(id: string, punto: { lat: number; lng: number } | null): Promise<void> {
   if (punto && (!Number.isFinite(punto.lat) || !Number.isFinite(punto.lng) || Math.abs(punto.lat) > 90 || Math.abs(punto.lng) > 180)) {
