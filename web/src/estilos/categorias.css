@@ -1,6 +1,6 @@
 /* ---------- categorías (inicio) y páginas de categoría ---------- */
 .categorias{padding-block:64px 8px}
-#categorias,#desarrollos{scroll-margin-top:16px}
+#categorias,#desarrollos,#ubicaciones{scroll-margin-top:16px}
 
 .cats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .cats>li{display:flex}

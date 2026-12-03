@@ -20,7 +20,7 @@
 /* La barra ya lleva el logo: el de la foto se oculta para no repetirlo */
 .portada .marca{visibility:hidden}
 /* Al bajar a una sección con "#", que no quede tapada por la barra */
-#categorias,#desarrollos{scroll-margin-top:84px}
+#categorias,#desarrollos,#ubicaciones{scroll-margin-top:84px}
 
 /* Celular: los enlaces van en un menú desplegable */
 @media (max-width:760px){
@@ -42,7 +42,7 @@
   .barra-nav nav a,.barra-nav.blanca nav a{color:var(--tinta);padding:17px max(20px,env(safe-area-inset-left,0px));
     border-bottom:1px solid var(--linea);font-size:12.5px}
   .barra-nav nav a.activo{border-bottom-color:var(--linea);box-shadow:inset 3px 0 0 var(--rojo)}
-  #categorias,#desarrollos{scroll-margin-top:72px}
+  #categorias,#desarrollos,#ubicaciones{scroll-margin-top:72px}
 }
 
 /* ---------- circulito «volver arriba» ---------- */

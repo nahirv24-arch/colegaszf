@@ -212,6 +212,10 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
 - **Ícono del panel: el logo en rojo, sin fondo (03/12, EN PRODUCCIÓN desde el 03/12 con OK de Nahir):**
   `media/general/icono-panel-logo-rojo.png` (256 px, #D3202E); `AdminApp.tsx` lo pone en la pestaña. Antes (03/12, en
   producción un rato) fue `icono-panel-rojo.png` (cuadrado rojo con el logo blanco). `icono-panel.png` (negro) sin uso.
+- **Menú de arriba con «Mapa» y «Locales» (03/12, commit en `desarrollo`, falta OK para `main`):** `Navegacion.tsx`:
+  Inicio · Desarrollos · Mapa (`/#ubicaciones`, subrayado cuando la sección está arriba o al final) · Terceros · Locales
+  (antes «Locales / oficinas»; el resto de la página no cambia). «ubicaciones» se suma a las anclas del inicio
+  (`PaginaPublica.tsx`) y a `scroll-margin-top`.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
