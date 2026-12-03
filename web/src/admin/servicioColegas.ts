@@ -288,6 +288,40 @@ export async function marcarPedido(id: string, fecha: string): Promise<void> {
   revisar(await sb().from("contactos_desarrollo").update({ ultimo_pedido: fecha }).eq("id", id).select("id").single());
 }
 
+// ---------------------------------------------------------------- «Ya actualicé» en Contactos (03/12/2026)
+
+/**
+ * Qué desarrollos de Contactos ya se actualizaron en esta ronda: clave de la fila («d:<id>» u «o:<nombre>») → fecha
+ * («AAAA-MM-DD»). Se guarda en configuracion.contactos_actualizados (privada). Quedan marcados hasta «Desmarcar todos».
+ */
+export type Actualizados = Record<string, string>;
+const CLAVE_ACTUALIZADOS = "contactos_actualizados";
+
+export async function leerActualizados(): Promise<Actualizados> {
+  const r = revisar(await sb().from("configuracion").select("valor").eq("clave", CLAVE_ACTUALIZADOS).maybeSingle()) as { valor: unknown } | null;
+  const v = r?.valor;
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Actualizados) : {};
+}
+
+async function escribirActualizados(valor: Actualizados): Promise<void> {
+  const r = await sb().from("configuracion").update({ valor }).eq("clave", CLAVE_ACTUALIZADOS).select("clave");
+  if (!r.error && (r.data ?? []).length) return;
+  revisar(await sb().from("configuracion").insert({ clave: CLAVE_ACTUALIZADOS, valor, publica: false }).select("clave").single());
+}
+
+/** Marca (con la fecha) o desmarca un desarrollo. Lee lo último guardado antes, para no pisar otra marca. */
+export async function marcarActualizado(clave: string, fecha: string | null): Promise<Actualizados> {
+  const a = { ...(await leerActualizados()) };
+  if (fecha) a[clave] = fecha; else delete a[clave];
+  await escribirActualizados(a);
+  return a;
+}
+
+/** «Desmarcar todos»: empieza una ronda nueva. */
+export async function desmarcarActualizados(): Promise<void> {
+  await escribirActualizados({});
+}
+
 // ---------------------------------------------------------------- métricas: con o sin las cuentas de ZF (02/12/2026)
 
 export type GrupoColegas = "afuera" | "zf" | "todos";
