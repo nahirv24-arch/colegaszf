@@ -206,8 +206,8 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   fechas) y los pedidos por WhatsApp / «Abrir lista». El nombre lleva a `/admin/desarrollos/<id>/unidades`. La casilla
   «Pendiente» (de actualización, `desarrollos.desactualizado`) pasó de Resumen general (`TablaMaterial`, que ahora solo
   la muestra y filtra) a la columna «En la página» de Contactos.
-- **Contactos: «Listo» quita «Pendiente» y «Marcar todos pendientes» (03/12, commit en `desarrollo`, falta OK para
-  `main`; sin migración):** al tildar «Listo» se apaga `desactualizado` de ese desarrollo; el botón (con confirmación) prende
+- **Contactos: «Listo» quita «Pendiente» y «Marcar todos pendientes» (03/12, EN PRODUCCIÓN desde el 03/12 con OK
+  de Nahir; sin migración):** al tildar «Listo» se apaga `desactualizado` de ese desarrollo; el botón (con confirmación) prende
   `desactualizado` en todos los nuestros que faltan (`cambiarDesactualizadoVarios` en `servicio.ts`).
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
