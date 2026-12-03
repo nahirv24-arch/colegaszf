@@ -99,6 +99,9 @@ export default defineConfig({
   base: "/",
   publicDir: resolve(RAIZ, "web", "public"),
   plugins: [react(), contenidoRaiz()],
+  // MapLibre sin pre-empaquetar en desarrollo: así el puente con Leaflet usa la misma copia y encuentra su «worker»
+  // (en la versión publicada no hace falta: ahí hay una sola copia).
+  optimizeDeps: { exclude: ["maplibre-gl"] },
   build: {
     outDir: resolve(RAIZ, "dist"),
     emptyOutDir: true,
