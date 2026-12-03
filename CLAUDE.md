@@ -200,6 +200,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
 - **Estado de la unidad con lista desplegable (03/12, EN PRODUCCIÓN desde el 03/12 con OK de Nahir; sin migración):**
   en «Editar unidad» (`TablaUnidades.tsx`), Estado es un `select` con Disponible, Reservada, los demás estados que ya
   usa ese desarrollo y «Otro…» (pasa a texto libre). Antes era texto con sugerencias y solo sugería lo ya escrito.
+- **Contactos, segunda vuelta (03/12, commit en `desarrollo`, falta OK para `main`; sin migración):** sin las pestañas
+  «Con contacto» / «Sin contacto» (quedan Todos · Falta actualizar · Pendientes de actualización). «Última vez» = lo más
+  reciente entre la marca, rondas anteriores (`configuracion.contactos_ultima`, privada: «Desmarcar todos» guarda ahí las
+  fechas) y los pedidos por WhatsApp / «Abrir lista». El nombre lleva a `/admin/desarrollos/<id>/unidades`. La casilla
+  «Pendiente» (de actualización, `desarrollos.desactualizado`) pasó de Resumen general (`TablaMaterial`, que ahora solo
+  la muestra y filtra) a la columna «En la página» de Contactos.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),

@@ -510,3 +510,6 @@ button.adm-ctd-persona:hover { border-color: #25D366; background: #F2FBF5; }
 .adm-tabla.adm-ctd tr.adm-ctd-hecho td { background: #F2F8F3; }
 .adm-ctd-act { display: block; font-weight: 400; font-size: 11.5px; color: #2E7D4F; }
 .adm-ctd-cuenta { color: var(--tinta); font-weight: 500; }
+.adm-ctd-c6 { width: 120px; }
+.adm-ctd-nombre { color: inherit; text-decoration: none; }
+.adm-ctd-nombre:hover { color: var(--rojo, #BD1522); text-decoration: underline; text-underline-offset: 3px; }
