@@ -8,8 +8,8 @@ export function linkMapa(id?: string): string {
 
 export function mensajeMapa(id?: string, nombre?: string): string {
   return id && nombre
-    ? `Te paso la ubicación de ${nombre}, un desarrollo de ZF Propiedades: ${linkMapa(id)}`
-    : `Te paso el mapa con las ubicaciones de los desarrollos de ZF Propiedades en Córdoba: ${linkMapa()}`;
+    ? `Te paso la ubicación de ${nombre}: ${linkMapa(id)}`
+    : `Te paso el mapa con las ubicaciones de los desarrollos en Córdoba: ${linkMapa()}`;
 }
 
 /** WhatsApp con el mensaje ya escrito; el colega elige a quién mandárselo. */
