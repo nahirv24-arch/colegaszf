@@ -2,16 +2,17 @@
  * Panel → Desarrollos → «Contactos» (02/12/2026): una fila por desarrollo con quiénes del equipo de ZF tienen
  * contacto allá (en orden: a quién pedirle primero) y, si lo hay, el link de la lista de precios actualizada.
  * Tocar a una persona abre WhatsApp para pedirle la lista. Privado: solo la administración.
+ * 03/12/2026: casilla «Ya actualicé» por desarrollo (con la fecha) y «Desmarcar todos» para empezar otra ronda.
  */
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { listarDesarrollos, mensajeError } from "../servicio";
 import {
-  guardarContactosDesarrollo, linkWhatsapp, listarColegas, listarContactos, marcarPedido,
-  type ClaveContactos, type Colega, type ContactoDesarrollo,
+  desmarcarActualizados, guardarContactosDesarrollo, leerActualizados, linkWhatsapp, listarColegas, listarContactos,
+  marcarActualizado, marcarPedido, type Actualizados, type ClaveContactos, type Colega, type ContactoDesarrollo,
 } from "../servicioColegas";
 import { hoyISO } from "../servicioSeguimiento";
-import { Cargando, ErrorCaja, Modal, useAvisos, useCarga } from "../ui";
+import { Cargando, ErrorCaja, Modal, useAvisos, useCarga, useConfirmar } from "../ui";
 import { PestanasDesarrollos } from "./ListaDesarrollos";
 
 const sinAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -25,15 +26,18 @@ interface Fila {
   filas: ContactoDesarrollo[]; personas: ContactoDesarrollo[]; link: ContactoDesarrollo | null; ultima: string | null;
 }
 
-const MOSTRAR = [["todos", "Todos"], ["con", "Con contacto"], ["sin", "Sin contacto"]] as const;
+const MOSTRAR = [["todos", "Todos"], ["con", "Con contacto"], ["sin", "Sin contacto"], ["falta", "Falta actualizar"]] as const;
 type Mostrar = (typeof MOSTRAR)[number][0];
 
 export function ContactosDesarrollos() {
   const carga = useCarga(async () => {
-    const [contactos, colegas, desarrollos] = await Promise.all([listarContactos(), listarColegas(), listarDesarrollos()]);
-    return { contactos, colegas, desarrollos: desarrollos.filter((d) => !d.eliminado_en) };
+    const [contactos, colegas, desarrollos, actualizados] = await Promise.all([listarContactos(), listarColegas(), listarDesarrollos(), leerActualizados()]);
+    return { contactos, colegas, desarrollos: desarrollos.filter((d) => !d.eliminado_en), actualizados };
   }, []);
   const avisar = useAvisos();
+  const confirmar = useConfirmar();
+  // Lo marcado se muestra al instante; si falla al guardar, vuelve atrás.
+  const [act, setAct] = useState<Actualizados | null>(null);
   const [params, setParams] = useSearchParams();
   const soloColega = params.get("colega") ?? "";
   const [buscar, setBuscar] = useState("");
@@ -41,6 +45,7 @@ export function ContactosDesarrollos() {
   const [editando, setEditando] = useState<Fila | null>(null);
 
   const datos = carga.datos;
+  const actualizados = act ?? datos?.actualizados ?? {};
   const colegas = useMemo(() => new Map((datos?.colegas ?? []).map((c) => [c.id, c])), [datos]);
   const equipo = useMemo(() => (datos?.colegas ?? []).filter((c) => c.de_zf), [datos]);
 
@@ -79,12 +84,13 @@ export function ContactosDesarrollos() {
       const tiene = f.personas.length > 0 || !!f.link;
       if (mostrar === "con" && !tiene) return false;
       if (mostrar === "sin" && tiene) return false;
+      if (mostrar === "falta" && actualizados[f.clave]) return false;
       if (soloColega && !f.personas.some((p) => p.colega_id === soloColega)) return false;
       if (!q) return true;
       const nombres = f.personas.map((p) => colegas.get(p.colega_id!)?.nombre_apellido ?? "").join(" ");
       return sinAcentos(`${f.nombre} ${nombres}`).includes(q);
     });
-  }, [todas, buscar, mostrar, soloColega, colegas]);
+  }, [todas, buscar, mostrar, soloColega, colegas, actualizados]);
 
   if (carga.cargando && !datos) return <><PestanasDesarrollos /><Cargando /></>;
   if (carga.error || !datos) return <><PestanasDesarrollos /><ErrorCaja texto={carga.error ?? "No se pudo cargar."} reintentar={carga.recargar} /></>;
@@ -103,6 +109,23 @@ export function ContactosDesarrollos() {
     window.open(l.link, "_blank", "noopener");
     void marcar(l, "");
   };
+
+  const tildar = async (f: Fila, si: boolean) => {
+    const antes = actualizados;
+    const nuevo = { ...antes };
+    if (si) nuevo[f.clave] = hoyISO(); else delete nuevo[f.clave];
+    setAct(nuevo);
+    try { setAct(await marcarActualizado(f.clave, si ? hoyISO() : null)); }
+    catch (e) { setAct(antes); avisar("error", mensajeError(e)); }
+  };
+  const desmarcarTodos = async () => {
+    const ok = await confirmar({ titulo: "Desmarcar todos", confirmar: "Desmarcar todos",
+      mensaje: <>Se quitan todas las marcas de «Ya actualicé» para empezar una ronda nueva. No se borra ningún contacto ni link.</> });
+    if (!ok) return;
+    try { await desmarcarActualizados(); setAct({}); avisar("ok", "Listo: todos desmarcados."); }
+    catch (e) { avisar("error", mensajeError(e)); }
+  };
+  const cuantosAct = todas.filter((f) => actualizados[f.clave]).length;
 
   const colegaFiltro = soloColega ? colegas.get(soloColega) : null;
   const conContacto = todas.filter((f) => f.personas.length || f.link).length;
@@ -131,6 +154,9 @@ export function ContactosDesarrollos() {
           ) : <span className="adm-ayuda">{conContacto} de {todas.length} con contacto</span>}
         </div>
         <div className="adm-com-acc">
+          <span className="adm-ayuda"><b className="adm-ctd-cuenta">{cuantosAct} de {todas.length}</b> actualizados</span>
+          {cuantosAct ? <button type="button" className="adm-btn" onClick={() => void desmarcarTodos()}
+                                title="Para empezar una ronda nueva">Desmarcar todos</button> : null}
           <button type="button" className="adm-btn" onClick={() => setEditando(nuevoOtro())}
                   title="Un desarrollo o desarrollista que no está en la página">+ Otro desarrollo</button>
         </div>
@@ -138,12 +164,17 @@ export function ContactosDesarrollos() {
 
       <div className="adm-tabla-caja">
         <table className="adm-tabla adm-ctd">
-          <colgroup><col className="adm-ctd-c1" /><col /><col className="adm-ctd-c3" /><col className="adm-ctd-c4" /><col className="adm-ctd-c5" /></colgroup>
-          <thead><tr><th>Desarrollo</th><th>Quiénes tienen contacto <small>(en orden)</small></th><th>Lista</th><th>Última vez</th><th aria-label="Acciones" /></tr></thead>
+          <colgroup><col className="adm-ctd-c0" /><col className="adm-ctd-c1" /><col /><col className="adm-ctd-c3" /><col className="adm-ctd-c4" /><col className="adm-ctd-c5" /></colgroup>
+          <thead><tr><th title="Marcá los que ya actualizaste">Listo</th><th>Desarrollo</th><th>Quiénes tienen contacto <small>(en orden)</small></th><th>Lista</th><th>Última vez</th><th aria-label="Acciones" /></tr></thead>
           <tbody>
             {visibles.map((f) => (
-              <tr key={f.clave} className={f.personas.length || f.link ? undefined : "adm-ctd-vacia"}>
-                <td className="adm-ctd-des">{f.nombre}{!f.nuestro ? <small className="adm-ctd-otro">no está en la página</small> : null}</td>
+              <tr key={f.clave} className={[f.personas.length || f.link ? "" : "adm-ctd-vacia", actualizados[f.clave] ? "adm-ctd-hecho" : ""].join(" ").trim() || undefined}>
+                <td className="adm-ctd-check">
+                  <input type="checkbox" checked={!!actualizados[f.clave]} onChange={(e) => void tildar(f, e.target.checked)}
+                         aria-label={`Ya actualicé ${f.nombre}`} title={actualizados[f.clave] ? `Actualizado el ${fechaDia(actualizados[f.clave]!)}` : "Marcar como actualizado"} />
+                </td>
+                <td className="adm-ctd-des">{f.nombre}{!f.nuestro ? <small className="adm-ctd-otro">no está en la página</small> : null}
+                  {actualizados[f.clave] ? <small className="adm-ctd-act">✓ Actualizado {fechaDia(actualizados[f.clave]!)}</small> : null}</td>
                 <td>
                   {f.personas.length ? (
                     <span className="adm-ctd-personas">
@@ -167,7 +198,7 @@ export function ContactosDesarrollos() {
                   {f.personas.length || f.link ? "Editar" : "+ Agregar"}</button></td>
               </tr>
             ))}
-            {!visibles.length ? <tr><td colSpan={5} className="adm-vacio">Nada coincide.</td></tr> : null}
+            {!visibles.length ? <tr><td colSpan={6} className="adm-vacio">Nada coincide.</td></tr> : null}
           </tbody>
         </table>
       </div>

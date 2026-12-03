@@ -502,3 +502,11 @@ button.adm-ctd-persona:hover { border-color: #25D366; background: #F2FBF5; }
 .adm-hc-visita li.descarga .que { color: var(--hc-descarga); font-weight: 500; }
 .adm-hc-mas { align-self: flex-start; margin-top: 6px; }
 .adm-met .adm-hc small { display: inline; margin-left: 0; font-size: 11.5px; }
+
+/* Contactos: «Ya actualicé» (03/12/2026) */
+.adm-ctd-c0 { width: 56px; }
+.adm-ctd-check { text-align: center; }
+.adm-ctd-check input { width: 18px; height: 18px; accent-color: #2E7D4F; cursor: pointer; vertical-align: middle; }
+.adm-tabla.adm-ctd tr.adm-ctd-hecho td { background: #F2F8F3; }
+.adm-ctd-act { display: block; font-weight: 400; font-size: 11.5px; color: #2E7D4F; }
+.adm-ctd-cuenta { color: var(--tinta); font-weight: 500; }
