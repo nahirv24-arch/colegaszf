@@ -209,7 +209,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
 - **Contactos: «Listo» quita «Pendiente» y «Marcar todos pendientes» (03/12, EN PRODUCCIÓN desde el 03/12 con OK
   de Nahir; sin migración):** al tildar «Listo» se apaga `desactualizado` de ese desarrollo; el botón (con confirmación) prende
   `desactualizado` en todos los nuestros que faltan (`cambiarDesactualizadoVarios` en `servicio.ts`).
-- **Ícono del panel: el logo en rojo, sin fondo (03/12, commit en `desarrollo`, falta OK para `main`):**
+- **Ícono del panel: el logo en rojo, sin fondo (03/12, EN PRODUCCIÓN desde el 03/12 con OK de Nahir):**
   `media/general/icono-panel-logo-rojo.png` (256 px, #D3202E); `AdminApp.tsx` lo pone en la pestaña. Antes (03/12, en
   producción un rato) fue `icono-panel-rojo.png` (cuadrado rojo con el logo blanco). `icono-panel.png` (negro) sin uso.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
