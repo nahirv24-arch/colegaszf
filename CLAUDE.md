@@ -220,6 +220,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (filtro sobre OpenStreetMap; los mapas de CARTO piden clave), caja redondeada con sombra, pines muy juntos se unen en un
   círculo rojo con la cantidad (agrupado propio en `MapaDesarrollos.tsx`, sin librerías; al tocarlo se acerca), nombre al
   pasar el mouse, ficha redondeada y lista con la foto de cada desarrollo (o un pin si no tiene).
+  Fondo nuevo (03/12, elegido por Nahir: «gris limpio»): estilo Positron de OpenFreeMap (gratis, sin clave, uso
+  comercial permitido), con MapLibre dentro de Leaflet (`maplibre-gl` + `@maplibre/maplibre-gl-leaflet`, versiones
+  exactas). Al acercarse muestra los nombres de las calles. Se quitaron los filtros cálido/gris. Sin WebGL vuelve a
+  OpenStreetMap en gris (clase `sin-gl`). El «worker» de MapLibre se indica con `setWorkerUrl(...?url)` y en
+  `vite.config.ts` va `optimizeDeps.exclude: ["maplibre-gl"]` (si no, en `npm run dev` el fondo queda en blanco).
+  El trozo del mapa pesa ~290 KB comprimido, pero se carga aparte, solo donde hay mapa.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),

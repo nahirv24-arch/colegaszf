@@ -6,6 +6,13 @@
  */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { setWorkerUrl } from "maplibre-gl";
+import "@maplibre/maplibre-gl-leaflet";
+// MapLibre busca su «worker» al lado de su propio archivo; con Vite queda en otro lado, así que se lo indicamos.
+import urlWorkerMapa from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+
+setWorkerUrl(urlWorkerMapa);
 import { useEffect, useRef, useState } from "react";
 import { copiarTexto, linkMapa, whatsappMapa } from "../utilidades/compartirMapa";
 
@@ -79,6 +86,13 @@ const GRUPO = (n: number) => L.divIcon({ className: "pin-grupo", html: `<span>${
 /** Distancia (en píxeles de pantalla) por debajo de la cual dos pines se juntan en un círculo. */
 const JUNTOS = 38;
 
+function hayWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch { return false; }
+}
+
 const limites = (puntos: readonly PuntoMapa[]) => L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number]));
 
 /** conMaterial = false en el mapa para clientes (/mapa): la ficha del pin no tiene «Ver material» ni «Para tu cliente».
@@ -105,10 +119,16 @@ export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }:
       zoomSnap: 0.5,
     });
     mapa.current = m;
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(m);
+    // Fondo gris claro y limpio (03/12/2026): estilo «Positron» de OpenFreeMap (gratis, sin clave), dibujado con
+    // MapLibre. Si el navegador no puede (sin WebGL), queda el mapa de OpenStreetMap de antes.
+    const osm = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    if (hayWebGL()) {
+      L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/positron", attributionControl: false }).addTo(m);
+      m.attributionControl.addAttribution(`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ${osm}`);
+    } else {
+      nodo.classList.add("sin-gl");
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: osm }).addTo(m);
+    }
     m.attributionControl.setPrefix(false);
 
     const activar = () => {
