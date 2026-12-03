@@ -88,7 +88,7 @@
 .compartir-mapa .cm-btn.wa{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .compartir-mapa .cm-btn.wa:hover{filter:brightness(.93)}
 .compartir-mapa .cm-btn:focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
-.compartir-mapa.uno{margin:22px 0 8px}
+.compartir-mapa.uno{margin:32px 0 0}
 @media (max-width:560px){.compartir-mapa{padding:14px 16px}.compartir-mapa .cm-acc{width:100%}.compartir-mapa .cm-btn{flex:1}}
 
 /* En la ficha del pin (solo para colegas) */
