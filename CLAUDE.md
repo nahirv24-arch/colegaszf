@@ -192,7 +192,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   (ronda nueva). Se guarda en `configuracion.contactos_actualizados` (privada, `publica = false`; clave de fila
   «d:<id>» / «o:<nombre>»), la crea el panel la primera vez. Funciones en `servicioColegas.ts`.
 - **Mapa para clientes sin «ZF Propiedades» (03/12, EN PRODUCCIÓN desde el 03/12 con OK de Nahir; sin migración):** `/mapa` ya
-  no muestra logo, pie ni «ZF» en el título (`PaginaMapa.tsx`; `mapa_publico()` sigue devolviendo el logo, sin uso). Los mensajes de WhatsApp los mensajes de WhatsApp
+  no muestra logo, pie ni «ZF» en el título (`PaginaMapa.tsx`; `mapa_publico()` sigue devolviendo el logo, sin uso). Los mensajes de WhatsApp
   dicen «Te paso el mapa con las ubicaciones de los desarrollos en Córdoba» / «Te paso la ubicación de X». La vista previa
   del link sale de `dist/mapa.html` (copia de index.html que arma `vite.config.ts` → `mapaParaClientes()`, con título
   «Ubicaciones de desarrollos en Córdoba», og:* e imagen `web/public/mapa-vista.jpg`, el mapa sin logo). Cloudflare la
