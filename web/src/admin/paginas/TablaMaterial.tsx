@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { cambiarDesactualizado, leerPendientesActualizacion, mensajeError, type Completitud } from "../servicio";
+import { leerPendientesActualizacion, mensajeError, type Completitud } from "../servicio";
 import { ChipEstado, useAvisos } from "../ui";
 
 export const FILTROS_MATERIAL = [
@@ -30,23 +30,13 @@ export function TablaMaterial({ datos, filtro, onFiltro }: {
   const [buscar, setBuscar] = useState("");
   const [orden, setOrden] = useState<Orden>({ campo: "atencion", asc: true });
   const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set());
-  // Marca «Pendiente de actualización»: se prende y apaga desde acá mismo (efecto inmediato en la página).
+  // Marca «Pendiente de actualización»: acá solo se muestra (filtro y estado). Desde el 03/12/2026 se prende y
+  // apaga en Desarrollos → Contactos (o en el botón de cada desarrollo).
   const avisar = useAvisos();
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
-  const [cambiando, setCambiando] = useState<string | null>(null);
   useEffect(() => {
     leerPendientesActualizacion().then(setMarcados, (e: unknown) => avisar("error", mensajeError(e)));
   }, [avisar]);
-  const alternarPendiente = async (d: Completitud) => {
-    const nuevo = !marcados.has(d.id);
-    setCambiando(d.id);
-    try {
-      await cambiarDesactualizado(d.id, nuevo);
-      setMarcados((s) => { const n = new Set(s); if (nuevo) n.add(d.id); else n.delete(d.id); return n; });
-      avisar("ok", nuevo ? `«${d.nombre}» figura «Pendiente de actualización» en la página.` : `«${d.nombre}» figura al día en la página.`);
-    } catch (e) { avisar("error", mensajeError(e)); }
-    finally { setCambiando(null); }
-  };
 
   const lista = useMemo(() => {
     const q = sinAcentos(buscar.trim());
@@ -87,7 +77,6 @@ export function TablaMaterial({ datos, filtro, onFiltro }: {
               <th aria-sort={ariaSort("completitud")}><button type="button" className="adm-orden" onClick={() => ordenarPor("completitud")}>Completitud{flecha("completitud")}</button></th>
               <th>Pendiente</th>
               <th aria-sort={ariaSort("atencion")}><button type="button" className="adm-orden" onClick={() => ordenarPor("atencion")}>Atención{flecha("atencion")}</button></th>
-              <th>Actualización</th>
               <th><span className="adm-sr">Acciones</span></th>
             </tr>
           </thead>
@@ -119,15 +108,7 @@ export function TablaMaterial({ datos, filtro, onFiltro }: {
                         : <span>{faltan.slice(0, 2).map((f) => f.etiqueta).join(", ")}{faltan.length > 2 ? ` y ${faltan.length - 2} más` : ""}</span>}
                     </td>
                     <td><span className={`adm-chip ${atColor}`}>{atTxt}</span></td>
-                    <td className="adm-acc-mat">
-                      <button type="button" className={marcados.has(d.id) ? "adm-pend-act activo" : "adm-pend-act"}
-                              aria-pressed={marcados.has(d.id)} aria-label={`${d.nombre}: pendiente de actualización`} disabled={cambiando === d.id}
-                              title={marcados.has(d.id) ? "Tocá para marcarlo al día" : "Los colegas ven la foto apenas borrosa con «Pendiente de actualización»"}
-                              onClick={() => void alternarPendiente(d)}>
-                        <span className="caja" aria-hidden="true">{marcados.has(d.id) ? "✓" : ""}</span> Pendiente
-                      </button>
-                    </td>
-                    <td className="der">
+                                        <td className="der">
                       {primero
                         ? <Link to={`/admin/desarrollos/${d.id}/${primero.pestana}`} className="adm-btn chico" aria-label={`Completar material de ${d.nombre}`}>Completar material</Link>
                         : <Link to={`/admin/desarrollos/${d.id}`} className="adm-btn chico" aria-label={`Abrir ${d.nombre}`}>Abrir</Link>}
@@ -135,7 +116,7 @@ export function TablaMaterial({ datos, filtro, onFiltro }: {
                   </tr>
                   {abierto ? (
                     <tr className="adm-chk-fila" id={`chk-${d.id}`}>
-                      <td colSpan={7}>
+                      <td colSpan={6}>
                         <div className="adm-chk">
                           <div>
                             <h4>Esenciales <span>(cuentan para el porcentaje)</span></h4>
@@ -163,7 +144,7 @@ export function TablaMaterial({ datos, filtro, onFiltro }: {
               );
             })}
             {!lista.length ? (
-              <tr><td colSpan={7} className="adm-vacio">
+              <tr><td colSpan={6} className="adm-vacio">
                 {filtro === "completos" ? "Todavía no hay desarrollos con el material completo." : "Ningún desarrollo coincide con ese filtro o búsqueda."}
               </td></tr>
             ) : null}

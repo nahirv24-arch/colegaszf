@@ -317,8 +317,27 @@ export async function marcarActualizado(clave: string, fecha: string | null): Pr
   return a;
 }
 
-/** «Desmarcar todos»: empieza una ronda nueva. */
+/**
+ * «Última vez» que se actualizó cada desarrollo en rondas anteriores (03/12/2026): al «Desmarcar todos», las fechas de
+ * las marcas pasan acá para que la columna no quede vacía. configuracion.contactos_ultima (privada).
+ */
+const CLAVE_ULTIMA = "contactos_ultima";
+
+export async function leerUltimas(): Promise<Actualizados> {
+  const r = revisar(await sb().from("configuracion").select("valor").eq("clave", CLAVE_ULTIMA).maybeSingle()) as { valor: unknown } | null;
+  const v = r?.valor;
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Actualizados) : {};
+}
+
+/** «Desmarcar todos»: guarda las fechas en «Última vez» y empieza una ronda nueva. */
 export async function desmarcarActualizados(): Promise<void> {
+  const [marcas, ultimas] = await Promise.all([leerActualizados(), leerUltimas()]);
+  const valor: Actualizados = { ...ultimas };
+  for (const [k, fecha] of Object.entries(marcas)) if (!valor[k] || fecha > valor[k]!) valor[k] = fecha;
+  const r = await sb().from("configuracion").update({ valor }).eq("clave", CLAVE_ULTIMA).select("clave");
+  if (r.error || !(r.data ?? []).length) {
+    revisar(await sb().from("configuracion").insert({ clave: CLAVE_ULTIMA, valor, publica: false }).select("clave").single());
+  }
   await escribirActualizados({});
 }
 

@@ -3,12 +3,14 @@
  * contacto allá (en orden: a quién pedirle primero) y, si lo hay, el link de la lista de precios actualizada.
  * Tocar a una persona abre WhatsApp para pedirle la lista. Privado: solo la administración.
  * 03/12/2026: casilla «Ya actualicé» por desarrollo (con la fecha) y «Desmarcar todos» para empezar otra ronda.
+ * «Última vez» = lo más reciente entre la marca, rondas anteriores y los pedidos por WhatsApp / «Abrir lista».
+ * El nombre lleva a las unidades del desarrollo, y «Pendiente de actualización» se prende acá (antes en Resumen general).
  */
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
-import { listarDesarrollos, mensajeError } from "../servicio";
+import { Link, useSearchParams } from "react-router";
+import { cambiarDesactualizado, leerPendientesActualizacion, listarDesarrollos, mensajeError } from "../servicio";
 import {
-  desmarcarActualizados, guardarContactosDesarrollo, leerActualizados, linkWhatsapp, listarColegas, listarContactos,
+  desmarcarActualizados, guardarContactosDesarrollo, leerActualizados, leerUltimas, linkWhatsapp, listarColegas, listarContactos,
   marcarActualizado, marcarPedido, type Actualizados, type ClaveContactos, type Colega, type ContactoDesarrollo,
 } from "../servicioColegas";
 import { hoyISO } from "../servicioSeguimiento";
@@ -26,18 +28,22 @@ interface Fila {
   filas: ContactoDesarrollo[]; personas: ContactoDesarrollo[]; link: ContactoDesarrollo | null; ultima: string | null;
 }
 
-const MOSTRAR = [["todos", "Todos"], ["con", "Con contacto"], ["sin", "Sin contacto"], ["falta", "Falta actualizar"]] as const;
+const MOSTRAR = [["todos", "Todos"], ["falta", "Falta actualizar"], ["pendiente", "Pendientes de actualización"]] as const;
 type Mostrar = (typeof MOSTRAR)[number][0];
 
 export function ContactosDesarrollos() {
   const carga = useCarga(async () => {
-    const [contactos, colegas, desarrollos, actualizados] = await Promise.all([listarContactos(), listarColegas(), listarDesarrollos(), leerActualizados()]);
-    return { contactos, colegas, desarrollos: desarrollos.filter((d) => !d.eliminado_en), actualizados };
+    const [contactos, colegas, desarrollos, actualizados, ultimas, pendientes] = await Promise.all([
+      listarContactos(), listarColegas(), listarDesarrollos(), leerActualizados(), leerUltimas(), leerPendientesActualizacion()]);
+    return { contactos, colegas, desarrollos: desarrollos.filter((d) => !d.eliminado_en), actualizados, ultimas, pendientes };
   }, []);
   const avisar = useAvisos();
   const confirmar = useConfirmar();
   // Lo marcado se muestra al instante; si falla al guardar, vuelve atrás.
   const [act, setAct] = useState<Actualizados | null>(null);
+  const [ult, setUlt] = useState<Actualizados | null>(null);
+  const [pend, setPend] = useState<ReadonlySet<string> | null>(null);
+  const [cambiando, setCambiando] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const soloColega = params.get("colega") ?? "";
   const [buscar, setBuscar] = useState("");
@@ -46,6 +52,10 @@ export function ContactosDesarrollos() {
 
   const datos = carga.datos;
   const actualizados = act ?? datos?.actualizados ?? {};
+  const ultimas = ult ?? datos?.ultimas ?? {};
+  const pendientes = pend ?? datos?.pendientes ?? new Set<string>();
+  /** Lo más reciente: la marca de esta ronda, rondas anteriores o un pedido por WhatsApp / «Abrir lista». */
+  const ultimaVez = (f: Fila) => [actualizados[f.clave], ultimas[f.clave], f.ultima].filter((x): x is string => !!x).sort().at(-1) ?? null;
   const colegas = useMemo(() => new Map((datos?.colegas ?? []).map((c) => [c.id, c])), [datos]);
   const equipo = useMemo(() => (datos?.colegas ?? []).filter((c) => c.de_zf), [datos]);
 
@@ -81,16 +91,14 @@ export function ContactosDesarrollos() {
   const visibles = useMemo(() => {
     const q = sinAcentos(buscar.trim());
     return todas.filter((f) => {
-      const tiene = f.personas.length > 0 || !!f.link;
-      if (mostrar === "con" && !tiene) return false;
-      if (mostrar === "sin" && tiene) return false;
       if (mostrar === "falta" && actualizados[f.clave]) return false;
+      if (mostrar === "pendiente" && !(f.nuestro && f.id.desarrollo_id && pendientes.has(f.id.desarrollo_id))) return false;
       if (soloColega && !f.personas.some((p) => p.colega_id === soloColega)) return false;
       if (!q) return true;
       const nombres = f.personas.map((p) => colegas.get(p.colega_id!)?.nombre_apellido ?? "").join(" ");
       return sinAcentos(`${f.nombre} ${nombres}`).includes(q);
     });
-  }, [todas, buscar, mostrar, soloColega, colegas, actualizados]);
+  }, [todas, buscar, mostrar, soloColega, colegas, actualizados, pendientes]);
 
   if (carga.cargando && !datos) return <><PestanasDesarrollos /><Cargando /></>;
   if (carga.error || !datos) return <><PestanasDesarrollos /><ErrorCaja texto={carga.error ?? "No se pudo cargar."} reintentar={carga.recargar} /></>;
@@ -122,10 +130,23 @@ export function ContactosDesarrollos() {
     const ok = await confirmar({ titulo: "Desmarcar todos", confirmar: "Desmarcar todos",
       mensaje: <>Se quitan todas las marcas de «Ya actualicé» para empezar una ronda nueva. No se borra ningún contacto ni link.</> });
     if (!ok) return;
-    try { await desmarcarActualizados(); setAct({}); avisar("ok", "Listo: todos desmarcados."); }
+    try { await desmarcarActualizados(); setAct({}); setUlt(await leerUltimas()); avisar("ok", "Listo: todos desmarcados. Las fechas quedan en «Última vez»."); }
     catch (e) { avisar("error", mensajeError(e)); }
   };
   const cuantosAct = todas.filter((f) => actualizados[f.clave]).length;
+  const alternarPendiente = async (f: Fila) => {
+    const id = f.id.desarrollo_id;
+    if (!id) return;
+    const nuevo = !pendientes.has(id);
+    setCambiando(id);
+    try {
+      await cambiarDesactualizado(id, nuevo);
+      const n = new Set(pendientes); if (nuevo) n.add(id); else n.delete(id);
+      setPend(n);
+      avisar("ok", nuevo ? `«${f.nombre}» figura «Pendiente de actualización» en la página.` : `«${f.nombre}» figura al día en la página.`);
+    } catch (e) { avisar("error", mensajeError(e)); }
+    finally { setCambiando(null); }
+  };
 
   const colegaFiltro = soloColega ? colegas.get(soloColega) : null;
   const conContacto = todas.filter((f) => f.personas.length || f.link).length;
@@ -164,8 +185,8 @@ export function ContactosDesarrollos() {
 
       <div className="adm-tabla-caja">
         <table className="adm-tabla adm-ctd">
-          <colgroup><col className="adm-ctd-c0" /><col className="adm-ctd-c1" /><col /><col className="adm-ctd-c3" /><col className="adm-ctd-c4" /><col className="adm-ctd-c5" /></colgroup>
-          <thead><tr><th title="Marcá los que ya actualizaste">Listo</th><th>Desarrollo</th><th>Quiénes tienen contacto <small>(en orden)</small></th><th>Lista</th><th>Última vez</th><th aria-label="Acciones" /></tr></thead>
+          <colgroup><col className="adm-ctd-c0" /><col className="adm-ctd-c1" /><col /><col className="adm-ctd-c3" /><col className="adm-ctd-c4" /><col className="adm-ctd-c6" /><col className="adm-ctd-c5" /></colgroup>
+          <thead><tr><th title="Marcá los que ya actualizaste">Listo</th><th>Desarrollo</th><th>Quiénes tienen contacto <small>(en orden)</small></th><th>Lista</th><th>Última vez</th><th title="Los colegas ven la foto apenas borrosa con «Pendiente de actualización»">En la página</th><th aria-label="Acciones" /></tr></thead>
           <tbody>
             {visibles.map((f) => (
               <tr key={f.clave} className={[f.personas.length || f.link ? "" : "adm-ctd-vacia", actualizados[f.clave] ? "adm-ctd-hecho" : ""].join(" ").trim() || undefined}>
@@ -173,7 +194,9 @@ export function ContactosDesarrollos() {
                   <input type="checkbox" checked={!!actualizados[f.clave]} onChange={(e) => void tildar(f, e.target.checked)}
                          aria-label={`Ya actualicé ${f.nombre}`} title={actualizados[f.clave] ? `Actualizado el ${fechaDia(actualizados[f.clave]!)}` : "Marcar como actualizado"} />
                 </td>
-                <td className="adm-ctd-des">{f.nombre}{!f.nuestro ? <small className="adm-ctd-otro">no está en la página</small> : null}
+                <td className="adm-ctd-des">{f.nuestro && f.id.desarrollo_id
+                    ? <Link to={`/admin/desarrollos/${f.id.desarrollo_id}/unidades`} className="adm-ctd-nombre" title={`Ir a las unidades de ${f.nombre}`}>{f.nombre}</Link>
+                    : f.nombre}{!f.nuestro ? <small className="adm-ctd-otro">no está en la página</small> : null}
                   {actualizados[f.clave] ? <small className="adm-ctd-act">✓ Actualizado {fechaDia(actualizados[f.clave]!)}</small> : null}</td>
                 <td>
                   {f.personas.length ? (
@@ -193,12 +216,23 @@ export function ContactosDesarrollos() {
                 <td className="adm-nowrap">{f.link
                   ? <button type="button" className="adm-btn chico" onClick={() => abrirLista(f.link!)} title={`Abrir ${sitioDe(f.link.link)}`}>Abrir lista ↗</button>
                   : <span className="adm-ayuda">—</span>}</td>
-                <td className="adm-nowrap">{f.ultima ? fechaDia(f.ultima) : <span className="adm-ayuda">—</span>}</td>
+                <td className="adm-nowrap">{ultimaVez(f) ? fechaDia(ultimaVez(f)!) : <span className="adm-ayuda">—</span>}</td>
+                <td>{f.nuestro && f.id.desarrollo_id ? (() => {
+                  const si = pendientes.has(f.id.desarrollo_id!);
+                  return (
+                    <button type="button" className={si ? "adm-pend-act activo" : "adm-pend-act"} aria-pressed={si}
+                            aria-label={`${f.nombre}: pendiente de actualización`} disabled={cambiando === f.id.desarrollo_id}
+                            title={si ? "Tocá para marcarlo al día" : "Los colegas ven la foto apenas borrosa con «Pendiente de actualización»"}
+                            onClick={() => void alternarPendiente(f)}>
+                      <span className="caja" aria-hidden="true">{si ? "✓" : ""}</span> Pendiente
+                    </button>
+                  );
+                })() : <span className="adm-ayuda">—</span>}</td>
                 <td className="der"><button type="button" className={f.personas.length || f.link ? "adm-btn chico" : "adm-ctd-agregar"} onClick={() => setEditando(f)}>
                   {f.personas.length || f.link ? "Editar" : "+ Agregar"}</button></td>
               </tr>
             ))}
-            {!visibles.length ? <tr><td colSpan={6} className="adm-vacio">Nada coincide.</td></tr> : null}
+            {!visibles.length ? <tr><td colSpan={7} className="adm-vacio">Nada coincide.</td></tr> : null}
           </tbody>
         </table>
       </div>
