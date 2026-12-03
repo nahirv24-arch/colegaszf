@@ -459,3 +459,46 @@ button.adm-ctd-persona:hover { border-color: #25D366; background: #F2FBF5; }
 .adm-ctd-orden li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--linea); background: #FBFAF7; }
 .adm-ctd-orden .adm-ctd-nom { flex: 1; min-width: 0; }
 .adm-ctd-sumar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ---------- Métricas: detalle de cada colega por día y visita (02/12/2026) ---------- */
+.adm-hc { --hc-entrada: #8A939E; --hc-ficha: #2F6FB0; --hc-precio: var(--rojo); --hc-descarga: #2E7D4F; --hc-terceros: #A0721A;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px 4px 10px 16px; font-size: 13.5px; }
+.adm-hc-senal { margin: 0 0 8px; padding: 9px 12px; background: #FFF3E8; border-left: 3px solid #E07B22; color: var(--tinta); }
+.adm-hc-marca { display: block; margin: 4px 0 0 16px; font-size: 12px; color: #A4520F; font-weight: 500; }
+.adm-hc-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.adm-hc-filtros button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linea); background: #fff; color: var(--tinta);
+  font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.adm-hc-filtros button small { color: var(--humo); font-size: 11.5px; }
+.adm-hc-filtros button.activo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.adm-hc-filtros button.activo small { color: rgba(255,255,255,.75); }
+.adm-hc-filtros button:disabled { opacity: .45; cursor: default; }
+.adm-hc-ico { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-style: normal;
+  font-size: 11px; font-weight: 600; line-height: 1; color: #fff; background: var(--hc-entrada); }
+.adm-hc-ico.ficha { background: var(--hc-ficha); } .adm-hc-ico.precio { background: var(--hc-precio); }
+.adm-hc-ico.descarga { background: var(--hc-descarga); } .adm-hc-ico.terceros { background: var(--hc-terceros); }
+.adm-hc-dia { margin: 14px 0 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tinta); }
+.adm-hc-dia:first-of-type { margin-top: 4px; }
+.adm-hc-visita { background: #fff; border: 1px solid var(--linea); margin-bottom: 6px; }
+.adm-hc-visita summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 12px; cursor: pointer; list-style: none; }
+.adm-hc-visita summary::-webkit-details-marker { display: none; }
+.adm-hc-visita summary::before { content: "▸"; color: var(--humo); width: 10px; }
+.adm-hc-visita[open] summary::before { content: "▾"; }
+.adm-hc-visita[open] summary { border-bottom: 1px solid var(--linea); }
+.adm-hc-rango { font-weight: 500; font-variant-numeric: tabular-nums; }
+.adm-hc-cant { color: var(--humo); font-size: 12.5px; }
+.adm-hc-resumen { display: flex; flex-wrap: wrap; gap: 5px; flex-basis: 100%; padding-left: 16px; }
+.adm-hc-solo { color: var(--humo); font-size: 12.5px; }
+.adm-hc-chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; color: var(--hc-ficha); background: #fff; }
+.adm-hc-chip.precio { color: var(--hc-precio); background: #FCEDEE; border-color: #F1C3C6; }
+.adm-hc-chip.descarga { color: var(--hc-descarga); background: #EAF5EE; border-color: #BFDDC9; }
+.adm-hc-chip.terceros { color: var(--hc-terceros); background: #FBF3E3; border-color: #E9D3A6; }
+.adm-hc-chip.ficha { background: #EDF3FA; border-color: #C4D7EC; }
+.adm-hc-visita ol { list-style: none; margin: 0; padding: 8px 12px 10px 28px; display: flex; flex-direction: column; gap: 6px; }
+.adm-hc-visita li { display: flex; align-items: flex-start; gap: 9px; }
+.adm-hc-visita li .cuando { color: var(--humo); font-variant-numeric: tabular-nums; min-width: 40px; padding-top: 1px; }
+.adm-hc-visita li .que small { color: var(--humo); font-weight: 600; }
+.adm-hc-visita li.entrada .que { color: var(--humo); }
+.adm-hc-visita li.precio .que { color: var(--tinta); font-weight: 500; }
+.adm-hc-visita li.descarga .que { color: var(--hc-descarga); font-weight: 500; }
+.adm-hc-mas { align-self: flex-start; margin-top: 6px; }
+.adm-met .adm-hc small { display: inline; margin-left: 0; font-size: 11.5px; }

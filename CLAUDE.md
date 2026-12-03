@@ -181,6 +181,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `paginas/PaginaMapa.tsx` (fuera de `ProveedorCuenta`: sin menú, sin pie con contactos, `noindex`).
   `MapaDesarrollos` ahora recibe los puntos ya armados (`nombre`, `direccion`, `posesion`, `foto`) y `conMaterial`
   (en `/mapa` la ficha del pin no tiene «Ver material»). Para producción: respaldo → migración → `main`.
+- **Métricas: detalle de cada colega ordenado (02/12, hecho en PRUEBA, falta OK para `main`; sin migración):**
+  `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
+  resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
+  filtros (Todo · Precios · Descargas · Desarrollos abiertos · Terceros / locales) y «señal de interés» 🔥
+  (`senalInteres`: en los últimos 7 días, 3 o más precios de un mismo desarrollo, o descarga + algún precio), que también
+  aparece debajo del nombre en la tabla. Estilos `.adm-hc-*`.
 - **Locales / oficinas: sin «Operación», con «En renta» (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `renta` («Sí» / «No» / vacío) va en `propiedades.detalles`; en el panel y en la página va después de «m² totales».
   El dato de operación sigue guardado. El CSV acepta la columna «Renta» / «En renta» / «Alquilado». Aparece en la página

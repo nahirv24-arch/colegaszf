@@ -1,10 +1,11 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-  describirEvento, filtroGrupo, GRUPOS_COLEGAS, guardarGrupo, leerActividadColegas, leerGrupoGuardado, leerPaginaCerrada,
+  filtroGrupo, GRUPOS_COLEGAS, guardarGrupo, leerActividadColegas, leerGrupoGuardado, leerPaginaCerrada,
   listarColegas, type EventoActividad, type GrupoColegas,
 } from "../servicioColegas";
 import { Cargando, ErrorCaja, fechaHora, useCarga } from "../ui";
+import { DIAS_INTERES, HistorialColega, senalInteres } from "./HistorialColega";
 
 const PERIODOS = [["7", "Últimos 7 días"], ["30", "Últimos 30 días"], ["90", "Últimos 90 días"], ["todo", "Todo"]] as const;
 type Periodo = (typeof PERIODOS)[number][0];
@@ -85,7 +86,7 @@ export function Metricas() {
     const conAcceso = (colegas.datos ?? []).filter((c) => c.usuario && c.acceso_activo && pasa(c.id)).length;
     return {
       tot, conAcceso, cantidadZF,
-      colegas: [...pc.values()].sort((a, b) => (b.ultimo ?? "").localeCompare(a.ultimo ?? "")),
+      colegas: [...pc.values()].map((c) => ({ ...c, senal: senalInteres(c.eventos) })).sort((a, b) => (b.ultimo ?? "").localeCompare(a.ultimo ?? "")),
       desarrollos: [...pd.values()].sort((a, b) => b.vistas - a.vistas || b.precios - a.precios),
       propiedades: [...props.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => (b.vistas + b.fotos) - (a.vistas + a.fotos)),
     };
@@ -150,19 +151,15 @@ export function Metricas() {
                       <tr className="adm-met-fila" onClick={() => setAbierto(abierto === c.id ? null : c.id)}>
                         <td><button type="button" className="adm-met-nombre" aria-expanded={abierto === c.id}>
                           <span aria-hidden="true">{abierto === c.id ? "▾" : "▸"}</span> {c.nombre}</button>
-                          {c.inmobiliaria ? <small>{c.inmobiliaria}</small> : null}</td>
+                          {c.inmobiliaria ? <small>{c.inmobiliaria}</small> : null}
+                          {c.senal ? <span className="adm-hc-marca" title={`Interés alto en los últimos ${DIAS_INTERES} días`}><span aria-hidden="true">🔥</span> {c.senal.texto}</span> : null}</td>
                         <td className="adm-nowrap">{fechaHora(c.ultimo)}</td>
                         <td className="der">{n(c.ingresos)}</td><td className="der">{n(c.fichas)}</td><td className="der">{n(c.precios)}</td>
                         <td className="der">{n(c.descargas)}</td><td className="der">{n(c.terceros)}</td>
                       </tr>
                       {abierto === c.id ? (
                         <tr className="adm-met-detalle"><td colSpan={7}>
-                          <ol>
-                            {c.eventos.slice(0, 200).map((a) => (
-                              <li key={a.id}><span className="cuando">{fechaHora(a.creado_en)}</span> {describirEvento(a)}</li>
-                            ))}
-                          </ol>
-                          {c.eventos.length > 200 ? <p className="adm-ayuda">Se muestran las últimas 200 acciones de {n(c.eventos.length)}.</p> : null}
+                          <HistorialColega eventos={c.eventos} />
                         </td></tr>
                       ) : null}
                     </Fragment>
