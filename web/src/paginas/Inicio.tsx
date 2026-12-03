@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useRef } from "react";
 import { Categorias } from "../componentes/Categorias";
+import { CompartirMapa } from "../componentes/CompartirMapa";
 import { Pie } from "../componentes/Pie";
 import { Portada } from "../componentes/Portada";
 import { TarjetaDesarrollo } from "../componentes/TarjetaDesarrollo";
@@ -58,6 +59,7 @@ export function Inicio({ contenido }: { readonly contenido: ContenidoPublico }) 
           <Suspense fallback={<div className="mapa-zf cargando" aria-hidden="true" />}>
             <MapaDesarrollos puntos={puntos} />
           </Suspense>
+          <CompartirMapa />
         </section>
       ) : null}
       <Pie />

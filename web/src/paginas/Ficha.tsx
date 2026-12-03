@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BotonAccion } from "../componentes/BotonAccion";
+import { CompartirMapa } from "../componentes/CompartirMapa";
 import { FilaSeccion } from "../componentes/FilaSeccion";
 import { Galeria } from "../componentes/Galeria";
 import { Planos, rutaVisible } from "../componentes/Planos";
@@ -136,6 +137,8 @@ export function Ficha({ e, logo }: Props) {
         <p className="spec">
           Posesión: {e.posesion ? e.posesion : "a confirmar"}{"  "}<span>/</span>{"  "}Gastos de posesión: {e.gastos ? e.gastos : "a confirmar"}
         </p>
+        {e.ubicacion && Number.isFinite(e.ubicacion.lat) && Number.isFinite(e.ubicacion.lng)
+          ? <CompartirMapa id={e.id} nombre={e.nombre} /> : null}
         <div className="filas">
           {PUNTOS.map(([clave, titulo, descripcion]) => {
             const s = seccion(clave);

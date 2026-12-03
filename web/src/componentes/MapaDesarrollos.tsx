@@ -7,6 +7,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
+import { copiarTexto, linkMapa, whatsappMapa } from "../utilidades/compartirMapa";
 
 export interface PuntoMapa {
   readonly id: string;
@@ -55,13 +56,31 @@ function ficha(p: PuntoMapa, conMaterial: boolean): HTMLElement {
   ir.target = "_blank"; ir.rel = "noopener noreferrer";
   acciones.append(ir);
   caja.append(acciones);
+  // Solo para colegas (no en /mapa): mandarle a un cliente el mapa con este desarrollo marcado.
+  if (conMaterial) {
+    const cli = el("div", "pf-cli");
+    cli.append(el("span", "", "Mandarle a tu cliente"));
+    const wa = el("a", "pf-wa", "Por WhatsApp") as HTMLAnchorElement;
+    wa.href = whatsappMapa(p.id, p.nombre); wa.target = "_blank"; wa.rel = "noopener noreferrer";
+    const cp = el("button", "pf-copiar", "Copiar link") as HTMLButtonElement;
+    cp.type = "button";
+    cp.addEventListener("click", async () => {
+      cp.textContent = (await copiarTexto(linkMapa(p.id))) ? "¡Copiado!" : "No se pudo copiar";
+      window.setTimeout(() => { cp.textContent = "Copiar link"; }, 2500);
+    });
+    cli.append(wa, el("i", "", "·"), cp);
+    caja.append(cli);
+  }
   return caja;
 }
 
 const limites = (puntos: readonly PuntoMapa[]) => L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number]));
 
-/** conMaterial = false en el mapa para clientes (/mapa): la ficha del pin no tiene «Ver material». */
-export default function MapaDesarrollos({ puntos, conMaterial = true }: { readonly puntos: readonly PuntoMapa[]; readonly conMaterial?: boolean }) {
+/** conMaterial = false en el mapa para clientes (/mapa): la ficha del pin no tiene «Ver material» ni «Para tu cliente».
+ * inicial = id del desarrollo que se abre de entrada (/mapa?d=<id>). */
+export default function MapaDesarrollos({ puntos, conMaterial = true, inicial }: {
+  readonly puntos: readonly PuntoMapa[]; readonly conMaterial?: boolean; readonly inicial?: string | null;
+}) {
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const marcas = useRef(new Map<string, L.Marker>());
@@ -103,7 +122,12 @@ export default function MapaDesarrollos({ puntos, conMaterial = true }: { readon
       mk.on("popupclose", () => { mk.setIcon(PIN(false)); mk.setZIndexOffset(0); setActivo((a) => (a === p.id ? null : a)); });
       marcas.current.set(p.id, mk);
     }
-    m.fitBounds(limites(puntos), { padding: [36, 36], maxZoom: 16 });
+    const elegido = inicial ? puntos.find((p) => p.id === inicial) : undefined;
+    if (elegido) {
+      // Link de un desarrollo: el mapa abre en su pin, con la ficha abierta (los demás siguen a la vista).
+      m.setView([elegido.lat, elegido.lng], 15);
+      marcas.current.get(elegido.id)?.openPopup();
+    } else m.fitBounds(limites(puntos), { padding: [36, 36], maxZoom: 16 });
     const obs = new ResizeObserver(() => m.invalidateSize());
     obs.observe(nodo);
     const lista = marcas.current;
@@ -114,7 +138,7 @@ export default function MapaDesarrollos({ puntos, conMaterial = true }: { readon
       mapa.current = null;
       lista.clear();
     };
-  }, [puntos, conMaterial]);
+  }, [puntos, conMaterial, inicial]);
 
   // La lista acompaña al pin elegido (en el celular es una tira que se desliza)
   const lista = useRef<HTMLUListElement>(null);

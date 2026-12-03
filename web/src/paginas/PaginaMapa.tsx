@@ -25,6 +25,8 @@ type Estado =
  */
 export function PaginaMapa() {
   const [estado, setEstado] = useState<Estado>({ tipo: "cargando" });
+  // /mapa?d=<id>: link de un desarrollo (botón «Para tu cliente»), abre con su pin elegido.
+  const [inicial] = useState(() => new URLSearchParams(window.location.search).get("d"));
 
   useEffect(() => {
     document.title = "Ubicaciones de nuestros desarrollos · ZF Propiedades";
@@ -78,7 +80,7 @@ export function PaginaMapa() {
         ) : null}
         {estado.tipo === "listo" && estado.puntos.length ? (
           <Suspense fallback={<div className="mapa-zf cargando" aria-hidden="true" />}>
-            <MapaDesarrollos puntos={estado.puntos} conMaterial={false} />
+            <MapaDesarrollos puntos={estado.puntos} conMaterial={false} inicial={inicial} />
           </Suspense>
         ) : null}
       </main>
