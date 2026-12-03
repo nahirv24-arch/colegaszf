@@ -191,6 +191,11 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   con casilla por desarrollo (guarda la fecha), filtro «Falta actualizar», «N de 17 actualizados» y «Desmarcar todos»
   (ronda nueva). Se guarda en `configuracion.contactos_actualizados` (privada, `publica = false`; clave de fila
   «d:<id>» / «o:<nombre>»), la crea el panel la primera vez. Funciones en `servicioColegas.ts`.
+- **Link del mapa sin «ZF Propiedades» (03/12, commit en `desarrollo`, falta OK para `main`):** los mensajes de WhatsApp
+  dicen «Te paso el mapa con las ubicaciones de los desarrollos en Córdoba» / «Te paso la ubicación de X». La vista previa
+  del link sale de `dist/mapa.html` (copia de index.html que arma `vite.config.ts` → `mapaParaClientes()`, con título
+  «Ubicaciones de desarrollos en Córdoba», og:* e imagen `web/public/mapa-vista.jpg`, el mapa sin logo). Cloudflare la
+  sirve en `/mapa`.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),

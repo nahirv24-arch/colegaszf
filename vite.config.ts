@@ -1,4 +1,4 @@
-import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -53,8 +53,42 @@ function contenidoRaiz(): Plugin {
         if (c === "datos" && process.env.VITE_FUENTE_DATOS === "supabase") continue;
         cpSync(resolve(RAIZ, c), resolve(RAIZ, "dist", c), { recursive: true });
       }
+      mapaParaClientes();
     },
   };
+}
+
+/**
+ * /mapa (link para clientes, 03/12/2026): WhatsApp y las redes leen el título y la descripción del HTML sin
+ * ejecutar la página. Para que la vista previa del link sea neutra (sin «ZF Propiedades»), se publica una copia
+ * de index.html como dist/mapa.html con otro título, descripción e imagen. Cloudflare Pages la sirve en /mapa
+ * (también con ?d=<id>); la aplicación es la misma.
+ */
+const MAPA_TITULO = "Ubicaciones de desarrollos en Córdoba";
+const MAPA_DESCRIPCION = "Mapa con la ubicación de cada desarrollo. Tocá un pin para ver la foto, la fecha de posesión y cómo llegar.";
+
+function mapaParaClientes() {
+  const origen = resolve(RAIZ, "dist", "index.html");
+  if (!existsSync(origen)) return;
+  const html = readFileSync(origen, "utf8");
+  const meta = [
+    `<title>${MAPA_TITULO}</title>`,
+    `<meta name="description" content="${MAPA_DESCRIPCION}">`,
+    `<meta name="robots" content="noindex">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:title" content="${MAPA_TITULO}">`,
+    `<meta property="og:description" content="${MAPA_DESCRIPCION}">`,
+    `<meta property="og:image" content="https://colegaszf.pages.dev/mapa-vista.jpg">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+  ].join("\n");
+  const salida = html
+    .replace(/<title>[^<]*<\/title>/, "")
+    .replace(/<meta name="description"[^>]*>/, "")
+    .replace(/<link rel="icon"[^>]*>/, '<link rel="icon" href="data:,">')
+    .replace("</head>", `${meta}\n</head>`);
+  writeFileSync(resolve(RAIZ, "dist", "mapa.html"), salida);
 }
 
 export default defineConfig({
