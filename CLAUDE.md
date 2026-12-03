@@ -200,7 +200,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
 - **Estado de la unidad con lista desplegable (03/12, EN PRODUCCIÓN desde el 03/12 con OK de Nahir; sin migración):**
   en «Editar unidad» (`TablaUnidades.tsx`), Estado es un `select` con Disponible, Reservada, los demás estados que ya
   usa ese desarrollo y «Otro…» (pasa a texto libre). Antes era texto con sugerencias y solo sugería lo ya escrito.
-- **Contactos, segunda vuelta (03/12, commit en `desarrollo`, falta OK para `main`; sin migración):** sin las pestañas
+- **Contactos, segunda vuelta (03/12, EN PRODUCCIÓN desde el 03/12 con OK de Nahir; sin migración):** sin las pestañas
   «Con contacto» / «Sin contacto» (quedan Todos · Falta actualizar · Pendientes de actualización). «Última vez» = lo más
   reciente entre la marca, rondas anteriores (`configuracion.contactos_ultima`, privada: «Desmarcar todos» guarda ahí las
   fechas) y los pedidos por WhatsApp / «Abrir lista». El nombre lleva a `/admin/desarrollos/<id>/unidades`. La casilla
