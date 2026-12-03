@@ -169,6 +169,8 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
 }
 
 // ------------------------------------------------------------------ editor de una unidad
+const OTRO_ESTADO = " otro";
+
 function EditorUnidad({ abierta, unidad, cols, grupos, estados, onCerrar, onGuardar }: {
   readonly abierta: boolean; readonly unidad: FilaUnidad | null; readonly cols: readonly Columna[];
   readonly grupos: string[]; readonly estados: string[]; readonly onCerrar: () => void;
@@ -179,13 +181,14 @@ function EditorUnidad({ abierta, unidad, cols, grupos, estados, onCerrar, onGuar
   const [nuevoNombre, setNuevoNombre] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [clave, setClave] = useState<string | null>(null);
+  const [estadoLibre, setEstadoLibre] = useState(false);
   const id = unidad?.id ?? "nueva";
-  if (abierta && clave !== id) { setClave(id); setValores({ ...base }); setNuevoNombre(""); }
+  if (abierta && clave !== id) { setClave(id); setValores({ ...base }); setNuevoNombre(""); setEstadoLibre(false); }
   if (!abierta && clave !== null) setClave(null);
 
   const enColumnas = new Set(cols.map(([k]) => k));
   const extras = Object.keys(valores).filter((k) => !enColumnas.has(k) && k !== "grupo");
-  const opcionesEstado = [...new Set([...estados, "Disponible", "Reservada"])];
+  const opcionesEstado = [...new Set(["Disponible", "Reservada", ...estados.map((e) => e.trim()).filter(Boolean)])];
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
@@ -207,8 +210,21 @@ function EditorUnidad({ abierta, unidad, cols, grupos, estados, onCerrar, onGuar
           {cols.map(([k, t]) => (
             <label key={k} className="adm-campo"><span>{t}</span>
               {k === "estado" ? (
-                <><input type="text" list="adm-estados" value={valores[k] ?? ""} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} />
-                  <datalist id="adm-estados">{opcionesEstado.map((g) => <option key={g} value={g} />)}</datalist></>
+                // 03/12/2026: lista desplegable (antes, texto con sugerencias: solo sugería lo que ya estaba escrito).
+                // «Otro…» deja escribir un estado distinto.
+                estadoLibre || (valores[k] && !opcionesEstado.includes(valores[k]!)) ? (
+                  <input type="text" value={valores[k] ?? ""} autoFocus={estadoLibre} placeholder="Escribí el estado"
+                         onChange={(e) => setValores({ ...valores, [k]: e.target.value })} />
+                ) : (
+                  <select value={valores[k] ?? ""} onChange={(e) => {
+                    if (e.target.value === OTRO_ESTADO) { setEstadoLibre(true); setValores({ ...valores, [k]: "" }); }
+                    else setValores({ ...valores, [k]: e.target.value });
+                  }}>
+                    <option value="">— Sin estado —</option>
+                    {opcionesEstado.map((g) => <option key={g} value={g}>{g}</option>)}
+                    <option value={OTRO_ESTADO}>Otro…</option>
+                  </select>
+                )
               ) : (
                 <input type="text" value={valores[k] ?? ""} onChange={(e) => setValores({ ...valores, [k]: e.target.value })}
                        placeholder={k === "precio" ? "USD 120.000" : ""} />

@@ -197,6 +197,9 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   del link sale de `dist/mapa.html` (copia de index.html que arma `vite.config.ts` → `mapaParaClientes()`, con título
   «Ubicaciones de desarrollos en Córdoba», og:* e imagen `web/public/mapa-vista.jpg`, el mapa sin logo). Cloudflare la
   sirve en `/mapa`.
+- **Estado de la unidad con lista desplegable (03/12, commit en `desarrollo`, falta OK para `main`; sin migración):**
+  en «Editar unidad» (`TablaUnidades.tsx`), Estado es un `select` con Disponible, Reservada, los demás estados que ya
+  usa ese desarrollo y «Otro…» (pasa a texto libre). Antes era texto con sugerencias y solo sugería lo ya escrito.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
