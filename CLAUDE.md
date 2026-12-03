@@ -227,7 +227,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `vite.config.ts` va `optimizeDeps.exclude: ["maplibre-gl"]` (si no, en `npm run dev` el fondo queda en blanco).
   El trozo del mapa pesa ~290 KB comprimido, pero se carga aparte, solo donde hay mapa.
   **Sin círculos que junten pines (03/12, Nahir no los quiere):** se quitó el agrupado; cada pin se ve siempre suelto
-  (de lejos, los de Nueva Córdoba quedan encimados). Commit en `desarrollo`, falta OK para `main`.
+  (de lejos, los de Nueva Córdoba quedan encimados). EN PRODUCCIÓN desde el 03/12 con OK de Nahir.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
