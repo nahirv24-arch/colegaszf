@@ -74,3 +74,27 @@
 @media (min-width:861px){.pag-mapa .mapa-zf,.pag-mapa .mapa-lienzo{min-height:min(640px,calc(100vh - 300px))}
   .pag-mapa .mapa-lista{max-height:min(640px,calc(100vh - 300px))}}
 @media (max-width:760px){.pm-barra{height:58px}.pm-barra img{height:29px}.pm-cuerpo{padding-top:28px}}
+
+/* ---------- Pasarle el mapa a un cliente (03/12/2026) ---------- */
+.compartir-mapa{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;
+  margin-top:18px;padding:16px 20px;background:var(--crema);border:1px solid var(--linea);border-left:3px solid var(--rojo)}
+.compartir-mapa .cm-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 280px}
+.compartir-mapa .cm-txt b{font-weight:500;font-size:15px;color:var(--tinta)}
+.compartir-mapa .cm-txt span{font-size:13.5px;color:var(--humo);line-height:1.4}
+.compartir-mapa .cm-acc{display:flex;gap:10px;flex-wrap:wrap}
+.compartir-mapa .cm-btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--display);font-size:13.5px;font-weight:500;
+  padding:10px 16px;border:1px solid var(--tinta);color:var(--tinta);background:#fff;text-align:center;min-width:132px}
+.compartir-mapa .cm-btn:hover{background:var(--papel)}
+.compartir-mapa .cm-btn.wa{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.compartir-mapa .cm-btn.wa:hover{filter:brightness(.93)}
+.compartir-mapa .cm-btn:focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
+.compartir-mapa.uno{margin:22px 0 8px}
+@media (max-width:560px){.compartir-mapa{padding:14px 16px}.compartir-mapa .cm-acc{width:100%}.compartir-mapa .cm-btn{flex:1}}
+
+/* En la ficha del pin (solo para colegas) */
+.pin-ficha .pf-cli{display:flex;align-items:center;gap:4px 7px;flex-wrap:wrap;margin:0 14px 13px;padding-top:10px;border-top:1px solid var(--linea);font-size:12.5px;color:var(--humo)}
+.pin-ficha .pf-cli i{font-style:normal}
+.pin-ficha .pf-cli span{flex:1 0 100%;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.mapa-caja .pin-ficha .pf-cli a,.pin-ficha .pf-copiar{all:unset;cursor:pointer;color:var(--rojo);font-weight:500;font-size:12.5px}
+.mapa-caja .pin-ficha .pf-cli a:hover,.pin-ficha .pf-copiar:hover{text-decoration:underline;text-underline-offset:3px}
+.pin-ficha .pf-copiar:focus-visible{outline:2px solid var(--rojo);outline-offset:2px}

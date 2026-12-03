@@ -181,6 +181,12 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `paginas/PaginaMapa.tsx` (fuera de `ProveedorCuenta`: sin menú, sin pie con contactos, `noindex`).
   `MapaDesarrollos` ahora recibe los puntos ya armados (`nombre`, `direccion`, `posesion`, `foto`) y `conMaterial`
   (en `/mapa` la ficha del pin no tiene «Ver material»). Para producción: respaldo → migración → `main`.
+- **Pasarle el mapa a un cliente (03/12, commit en `desarrollo`, falta OK para `main`; sin migración):** inicio →
+  debajo del mapa, recuadro «¿Querés mostrarle el mapa a un cliente?» con «Mandar por WhatsApp» y «Copiar link»
+  (`componentes/CompartirMapa.tsx`, links en `utilidades/compartirMapa.ts`). Ficha de cada desarrollo con ubicación y
+  ficha del pin: «Mandale la ubicación a tu cliente» → `/mapa?d=<id>` (abre centrado en ese pin, con su ficha abierta).
+  En `/mapa` no aparece nada de compartir. Panel → desarrollo → «Ubicación»: el campo «Dirección» ahora también tiene
+  «Guardar dirección» (va al borrador, se ve al «Publicar cambios», como desde «Datos»).
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),

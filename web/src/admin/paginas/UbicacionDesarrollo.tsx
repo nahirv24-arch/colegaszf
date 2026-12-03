@@ -2,12 +2,14 @@
  * Panel → desarrollo → «Ubicación» (27/11/2026): dónde va el pin del mapa del inicio.
  * Se toca el mapa o se arrastra el pin, y «Guardar ubicación». Efecto inmediato en la página
  * (como «Pendiente de actualización»): no hace falta publicar ni genera «cambios sin publicar».
+ * 03/12/2026: acá también se corrige la dirección (la misma de «Datos»). Esa sí va al borrador:
+ * se ve en la página y en los mapas recién al «Publicar cambios».
  */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "../../estilos/mapa.css";
 import { useEffect, useRef, useState } from "react";
-import { cambiarUbicacion, mensajeError, type FilaDesarrollo } from "../servicio";
+import { cambiarUbicacion, guardarDesarrollo, mensajeError, type FilaDesarrollo } from "../servicio";
 import { useAvisos, useConfirmar } from "../ui";
 
 const CORDOBA: [number, number] = [-31.4201, -64.1888];
@@ -41,6 +43,7 @@ export function UbicacionDesarrollo({ fila, onCambio }: { readonly fila: FilaDes
   const [buscando, setBuscando] = useState(false);
   const [pegar, setPegar] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [guardandoDir, setGuardandoDir] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const pin = useRef<L.Marker | null>(null);
@@ -96,6 +99,19 @@ export function UbicacionDesarrollo({ fila, onCambio }: { readonly fila: FilaDes
     } finally { setBuscando(false); }
   };
 
+  const dirCambiada = busqueda.trim() !== (fila.direccion ?? "").trim();
+  const guardarDireccion = async () => {
+    const d = busqueda.trim();
+    if (d.length > 160) { avisar("error", "La dirección es muy larga (máximo 160 caracteres)."); return; }
+    setGuardandoDir(true);
+    try {
+      await guardarDesarrollo(fila.id, { direccion: d });
+      setBusqueda(d);
+      avisar("ok", "Dirección guardada. Para que se vea en la página y en los mapas, tocá «Publicar cambios» (arriba).");
+      onCambio();
+    } catch (e) { avisar("error", mensajeError(e)); } finally { setGuardandoDir(false); }
+  };
+
   const usarPegadas = () => {
     const p = leerCoordenadas(pegar);
     if (!p) { avisar("error", "No son coordenadas válidas. En Google Maps: clic derecho sobre el lugar → copiar los números (ej.: -31.4285, -64.1922)."); return; }
@@ -131,13 +147,17 @@ export function UbicacionDesarrollo({ fila, onCambio }: { readonly fila: FilaDes
     <section className="adm-seccion adm-ubic">
       <p className="adm-ayuda">Dónde aparece el pin de <b>{fila.nombre}</b> en el mapa «Ubicaciones» del inicio.
         Buscá la dirección, o <b>tocá el lugar en el mapa</b> y arrastrá el pin hasta el edificio. Después, «Guardar ubicación».
-        Se ve enseguida en la página: no hace falta publicar.</p>
+        El pin se ve enseguida en la página: no hace falta publicar.</p>
+      <p className="adm-ayuda">Si la <b>dirección</b> está mal, corregila en el mismo campo y tocá «Guardar dirección».
+        La dirección sí se ve recién después de «Publicar cambios» (es la misma de la pestaña «Datos»).</p>
 
       <div className="adm-ubic-barra">
-        <label className="adm-campo adm-ubic-buscar"><span>Buscar dirección</span>
+        <label className="adm-campo adm-ubic-buscar"><span>Dirección{dirCambiada ? <b className="adm-ubic-sin"> · sin guardar</b> : null}</span>
           <input type="text" value={busqueda} maxLength={160} onChange={(e) => setBusqueda(e.target.value)}
                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscar(); } }} placeholder="Ej.: Buenos Aires 1055, Nueva Córdoba" /></label>
-        <button type="button" className="adm-btn" onClick={() => void buscar()} disabled={buscando || !busqueda.trim()}>{buscando ? "Buscando…" : "Buscar"}</button>
+        <button type="button" className="adm-btn" onClick={() => void buscar()} disabled={buscando || !busqueda.trim()}>{buscando ? "Buscando…" : "Buscar en el mapa"}</button>
+        <button type="button" className="adm-btn" onClick={() => void guardarDireccion()} disabled={guardandoDir || !dirCambiada}>
+          {guardandoDir ? "Guardando…" : "Guardar dirección"}</button>
         <label className="adm-campo adm-ubic-pegar"><span>O pegá coordenadas de Google Maps</span>
           <input type="text" value={pegar} maxLength={60} onChange={(e) => setPegar(e.target.value)}
                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); usarPegadas(); } }} placeholder="-31.4285, -64.1922" /></label>
