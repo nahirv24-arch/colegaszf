@@ -232,6 +232,11 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   editor de Contactos (`ContactosDesarrollos.tsx`) ya no hay flechitas ↑ ↓: se agarra el nombre (⠿) y se desliza, con mouse o
   dedo (pointer events, sin librerías); con teclado, flechas sobre la fila enfocada. Ojo: Cloudflare arma los archivos con
   otros nombres que `npm run build` local; para comprobar lo publicado, buscar el nombre del archivo desde el `index` en vivo.
+- **Contactos: cambiar de lugar los desarrollos (09/12, EN PRODUCCIÓN desde el 09/12 con OK de Nahir; sin migración):**
+  columna ⠿ a la izquierda de cada fila; se agarra y se desliza, y el orden se guarda solo al soltar en
+  `configuracion.contactos_orden` (privada, lista de claves «d:<id>» / «o:<nombre>»; la crea el panel la primera vez).
+  Lo que no figura (un desarrollo nuevo) va al final. El arrastre (filas y personas) escucha en toda la ventana
+  (`useArrastre`): con la captura del puntero, al moverse la fila el navegador a veces la «soltaba» y quedaba trabada.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
