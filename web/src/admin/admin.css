@@ -512,6 +512,17 @@ button.adm-ctd-persona:hover { border-color: #25D366; background: #F2FBF5; }
 
 /* Contactos: «Ya actualicé» (03/12/2026) */
 .adm-ctd-c0 { width: 56px; }
+/* 09/12/2026: cambiar de lugar los desarrollos agarrando el ⠿ */
+.adm-ctd-cg { width: 30px; }
+.adm-tabla.adm-ctd td.adm-ctd-mover { padding-left: 6px; padding-right: 0; }
+.adm-ctd-agarrar { border: 0; background: none; padding: 6px 4px; color: #A9A39A; font-size: 16px; line-height: 1; cursor: grab;
+  touch-action: none; border-radius: 4px; }
+.adm-ctd-agarrar:hover { color: var(--tinta); background: #EFEBE3; }
+.adm-ctd-agarrar:focus-visible { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.adm-tabla.adm-ctd tbody.moviendo, .adm-tabla.adm-ctd tbody.moviendo .adm-ctd-agarrar { cursor: grabbing; user-select: none; }
+.adm-tabla.adm-ctd tr.adm-ctd-arrastrando td { background: #fff; box-shadow: inset 0 2px 0 var(--tinta), inset 0 -2px 0 var(--tinta); }
+.adm-tabla.adm-ctd tr.adm-ctd-arrastrando td:first-child { box-shadow: inset 2px 2px 0 var(--tinta), inset 0 -2px 0 var(--tinta); }
+.adm-tabla.adm-ctd tr.adm-ctd-arrastrando td:last-child { box-shadow: inset -2px 2px 0 var(--tinta), inset 0 -2px 0 var(--tinta); }
 .adm-ctd-check { text-align: center; }
 .adm-ctd-check input { width: 18px; height: 18px; accent-color: #2E7D4F; cursor: pointer; vertical-align: middle; }
 .adm-tabla.adm-ctd tr.adm-ctd-hecho td { background: #F2F8F3; }

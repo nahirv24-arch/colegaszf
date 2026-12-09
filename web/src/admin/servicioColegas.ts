@@ -341,6 +341,25 @@ export async function desmarcarActualizados(): Promise<void> {
   await escribirActualizados({});
 }
 
+/**
+ * Orden de las filas de Contactos (09/12/2026), elegido arrastrando: lista de claves («d:<id>» u «o:<nombre>»).
+ * configuracion.contactos_orden (privada). Lo que no está en la lista va al final, en el orden de siempre.
+ */
+const CLAVE_ORDEN = "contactos_orden";
+
+export async function leerOrdenContactos(): Promise<string[]> {
+  const r = revisar(await sb().from("configuracion").select("valor").eq("clave", CLAVE_ORDEN).maybeSingle()) as { valor: unknown } | null;
+  const v = r?.valor;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+export async function guardarOrdenContactos(claves: readonly string[]): Promise<void> {
+  const valor = [...claves];
+  const r = await sb().from("configuracion").update({ valor }).eq("clave", CLAVE_ORDEN).select("clave");
+  if (!r.error && (r.data ?? []).length) return;
+  revisar(await sb().from("configuracion").insert({ clave: CLAVE_ORDEN, valor, publica: false }).select("clave").single());
+}
+
 // ---------------------------------------------------------------- métricas: con o sin las cuentas de ZF (02/12/2026)
 
 export type GrupoColegas = "afuera" | "zf" | "todos";

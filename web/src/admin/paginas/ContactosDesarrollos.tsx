@@ -6,11 +6,12 @@
  * «Última vez» = lo más reciente entre la marca, rondas anteriores y los pedidos por WhatsApp / «Abrir lista».
  * El nombre lleva a las unidades del desarrollo, y «Pendiente de actualización» se prende acá (antes en Resumen general).
  */
-import { useMemo, useRef, useState, type PointerEvent as EventoPuntero } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as EventoPuntero } from "react";
 import { Link, useSearchParams } from "react-router";
 import { cambiarDesactualizado, cambiarDesactualizadoVarios, leerPendientesActualizacion, listarDesarrollos, mensajeError } from "../servicio";
 import {
-  desmarcarActualizados, guardarContactosDesarrollo, leerActualizados, leerUltimas, linkWhatsapp, listarColegas, listarContactos,
+  desmarcarActualizados, guardarContactosDesarrollo, guardarOrdenContactos, leerActualizados, leerOrdenContactos, leerUltimas,
+  linkWhatsapp, listarColegas, listarContactos,
   marcarActualizado, marcarPedido, type Actualizados, type ClaveContactos, type Colega, type ContactoDesarrollo,
 } from "../servicioColegas";
 import { hoyISO } from "../servicioSeguimiento";
@@ -31,12 +32,41 @@ interface Fila {
 const MOSTRAR = [["todos", "Todos"], ["falta", "Falta actualizar"], ["pendiente", "Pendientes de actualización"]] as const;
 type Mostrar = (typeof MOSTRAR)[number][0];
 
+/**
+ * Arrastre con mouse o dedo (09/12/2026): mientras se arrastra, escucha en toda la ventana. Así no se pierde al
+ * soltar aunque la fila cambie de lugar en la pantalla (si no, el navegador a veces «suelta» la fila y queda trabada).
+ */
+interface Arrastre { mover: (y: number) => void; soltar: () => void }
+function useArrastre(activo: boolean, manejo: { readonly current: Arrastre }) {
+  useEffect(() => {
+    if (!activo) return;
+    const mv = (e: PointerEvent) => manejo.current.mover(e.clientY);
+    const up = () => manejo.current.soltar();
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [activo, manejo]);
+}
+
 export function ContactosDesarrollos() {
   const carga = useCarga(async () => {
-    const [contactos, colegas, desarrollos, actualizados, ultimas, pendientes] = await Promise.all([
-      listarContactos(), listarColegas(), listarDesarrollos(), leerActualizados(), leerUltimas(), leerPendientesActualizacion()]);
-    return { contactos, colegas, desarrollos: desarrollos.filter((d) => !d.eliminado_en), actualizados, ultimas, pendientes };
+    const [contactos, colegas, desarrollos, actualizados, ultimas, pendientes, orden] = await Promise.all([
+      listarContactos(), listarColegas(), listarDesarrollos(), leerActualizados(), leerUltimas(), leerPendientesActualizacion(),
+      leerOrdenContactos()]);
+    return { contactos, colegas, desarrollos: desarrollos.filter((d) => !d.eliminado_en), actualizados, ultimas, pendientes, orden };
   }, []);
+  // 09/12/2026: el orden de las filas se cambia agarrando el ⠿ y deslizando; se guarda al soltar.
+  const [ordenVivo, setOrdenVivo] = useState<string[] | null>(null);
+  const [moviendo, setMoviendo] = useState<string | null>(null);
+  const cuerpo = useRef<HTMLTableSectionElement>(null);
+  const ordenAlEmpezar = useRef<string[]>([]);
+  const manejoFilas = useRef<Arrastre>({ mover: () => {}, soltar: () => {} });
+  useArrastre(!!moviendo, manejoFilas);
   const avisar = useAvisos();
   const confirmar = useConfirmar();
   // Lo marcado se muestra al instante; si falla al guardar, vuelve atrás.
@@ -78,7 +108,7 @@ export function ContactosDesarrollos() {
       const ultima = filas.map((f) => f.ultimo_pedido).filter(Boolean).sort().at(-1) ?? null;
       return { clave, nombre, nuestro, id, filas, personas, link, ultima };
     };
-    return [
+    const filas = [
       ...datos.desarrollos.map((d) => armar(`d:${d.id}`, d.nombre, true, { desarrollo_id: d.id, otro: "" })),
       ...[...nombresOtros].sort((a, b) => a[1].localeCompare(b[1], "es"))
         .map(([clave, nombre]) => {
@@ -86,7 +116,11 @@ export function ContactosDesarrollos() {
           return armar(clave, nombre, false, { desarrollo_id: primera?.desarrollo_id ?? null, otro: primera?.otro ?? nombre });
         }),
     ];
-  }, [datos]);
+    // Orden elegido a mano; lo que no figura (por ejemplo un desarrollo nuevo) va al final, en el orden de siempre.
+    const orden = ordenVivo ?? datos.orden;
+    const pos = new Map(orden.map((c, i) => [c, i]));
+    return filas.map((f, i) => ({ f, k: pos.get(f.clave) ?? orden.length + i })).sort((a, b) => a.k - b.k).map((x) => x.f);
+  }, [datos, ordenVivo]);
 
   const visibles = useMemo(() => {
     const q = sinAcentos(buscar.trim());
@@ -170,6 +204,51 @@ export function ContactosDesarrollos() {
     finally { setCambiando(null); }
   };
 
+  // ---- Cambiar de lugar los desarrollos: agarrar el ⠿ y deslizar (mouse o dedo); con teclado, flechas.
+  const claves = () => todas.map((f) => f.clave);
+  const mismoOrden = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((c, k) => c === b[k]);
+  const guardarOrden = async (orden: string[]) => {
+    try { await guardarOrdenContactos(orden); }
+    catch (e) { avisar("error", mensajeError(e)); setOrdenVivo(null); }
+  };
+  const empezarMover = (e: EventoPuntero<HTMLButtonElement>, clave: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    ordenAlEmpezar.current = claves();
+    setOrdenVivo(claves());
+    setMoviendo(clave);
+  };
+  const moverFila = (y: number) => {
+    const clave = moviendo;
+    if (!clave || !cuerpo.current) return;
+    const otros = [...cuerpo.current.querySelectorAll<HTMLTableRowElement>("tr[data-clave]")].filter((t) => t.dataset.clave !== clave);
+    // La fila va justo antes de la primera fila visible cuyo medio queda por debajo del puntero.
+    const sig = otros.find((t) => { const r = t.getBoundingClientRect(); return y < r.top + r.height / 2; })?.dataset.clave;
+    const ultima = otros.at(-1)?.dataset.clave;
+    setOrdenVivo((o) => {
+      const base = (o ?? claves()).filter((c) => c !== clave);
+      const i = sig ? base.indexOf(sig) : ultima ? base.indexOf(ultima) + 1 : base.length;
+      const n = [...base.slice(0, i), clave, ...base.slice(i)];
+      return o && mismoOrden(n, o) ? o : n;
+    });
+  };
+  const soltarFila = () => {
+    if (!moviendo) return;
+    setMoviendo(null);
+    if (ordenVivo && !mismoOrden(ordenVivo, ordenAlEmpezar.current)) void guardarOrden(ordenVivo);
+  };
+  manejoFilas.current = { mover: moverFila, soltar: soltarFila };
+  const moverConTecla = (clave: string, d: -1 | 1) => {
+    const i = visibles.findIndex((f) => f.clave === clave);
+    const vecina = visibles[i + d]?.clave;
+    if (!vecina) return;
+    const base = claves().filter((c) => c !== clave);
+    const j = base.indexOf(vecina) + (d === 1 ? 1 : 0);
+    const n = [...base.slice(0, j), clave, ...base.slice(j)];
+    setOrdenVivo(n);
+    void guardarOrden(n);
+  };
+
   const colegaFiltro = soloColega ? colegas.get(soloColega) : null;
   const conContacto = todas.filter((f) => f.personas.length || f.link).length;
   const nuevoOtro = (): Fila => ({ clave: "nuevo", nombre: "", nuestro: false, id: { desarrollo_id: null, otro: "" },
@@ -210,11 +289,21 @@ export function ContactosDesarrollos() {
 
       <div className="adm-tabla-caja">
         <table className="adm-tabla adm-ctd">
-          <colgroup><col className="adm-ctd-c0" /><col className="adm-ctd-c1" /><col /><col className="adm-ctd-c3" /><col className="adm-ctd-c4" /><col className="adm-ctd-c6" /><col className="adm-ctd-c5" /></colgroup>
-          <thead><tr><th title="Marcá los que ya actualizaste">Listo</th><th>Desarrollo</th><th>Quiénes tienen contacto <small>(en orden)</small></th><th>Lista</th><th>Última vez</th><th title="Los colegas ven la foto apenas borrosa con «Pendiente de actualización»">En la página</th><th aria-label="Acciones" /></tr></thead>
-          <tbody>
+          <colgroup><col className="adm-ctd-cg" /><col className="adm-ctd-c0" /><col className="adm-ctd-c1" /><col /><col className="adm-ctd-c3" /><col className="adm-ctd-c4" /><col className="adm-ctd-c6" /><col className="adm-ctd-c5" /></colgroup>
+          <thead><tr><th aria-label="Mover" /><th title="Marcá los que ya actualizaste">Listo</th><th>Desarrollo</th><th>Quiénes tienen contacto <small>(en orden)</small></th><th>Lista</th><th>Última vez</th><th title="Los colegas ven la foto apenas borrosa con «Pendiente de actualización»">En la página</th><th aria-label="Acciones" /></tr></thead>
+          <tbody ref={cuerpo} className={moviendo ? "moviendo" : undefined}>
             {visibles.map((f) => (
-              <tr key={f.clave} className={[f.personas.length || f.link ? "" : "adm-ctd-vacia", actualizados[f.clave] ? "adm-ctd-hecho" : ""].join(" ").trim() || undefined}>
+              <tr key={f.clave} data-clave={f.clave}
+                  className={[f.personas.length || f.link ? "" : "adm-ctd-vacia", actualizados[f.clave] ? "adm-ctd-hecho" : "",
+                    moviendo === f.clave ? "adm-ctd-arrastrando" : ""].join(" ").trim() || undefined}>
+                <td className="adm-ctd-mover">
+                  <button type="button" className="adm-ctd-agarrar" title="Agarrá y deslizá para cambiarlo de lugar"
+                          aria-label={`Mover ${f.nombre} (flechas arriba o abajo)`}
+                          onPointerDown={(e) => empezarMover(e, f.clave)}
+                          onKeyDown={(e) => {
+                            if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); moverConTecla(f.clave, e.key === "ArrowUp" ? -1 : 1); }
+                          }}>⠿</button>
+                </td>
                 <td className="adm-ctd-check">
                   <input type="checkbox" checked={!!actualizados[f.clave]} onChange={(e) => void tildar(f, e.target.checked)}
                          aria-label={`Ya actualicé ${f.nombre}`} title={actualizados[f.clave] ? `Actualizado el ${fechaDia(actualizados[f.clave]!)}` : "Marcar como actualizado"} />
@@ -257,7 +346,7 @@ export function ContactosDesarrollos() {
                   {f.personas.length || f.link ? "Editar" : "+ Agregar"}</button></td>
               </tr>
             ))}
-            {!visibles.length ? <tr><td colSpan={7} className="adm-vacio">Nada coincide.</td></tr> : null}
+            {!visibles.length ? <tr><td colSpan={8} className="adm-vacio">Nada coincide.</td></tr> : null}
           </tbody>
         </table>
       </div>
@@ -279,6 +368,8 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
   const [guardando, setGuardando] = useState(false);
   const [arrastrando, setArrastrando] = useState<string | null>(null);
   const lista = useRef<HTMLOListElement>(null);
+  const manejo = useRef<Arrastre>({ mover: () => {}, soltar: () => {} });
+  useArrastre(!!arrastrando, manejo);
   const [antes, setAntes] = useState<Fila | null>(null);
   if (fila !== antes) {
     setAntes(fila);
@@ -297,7 +388,7 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
   });
   // 09/12/2026: se ordena agarrando la fila y deslizándola (mouse o dedo), sin flechitas.
   const soltar = () => setArrastrando(null);
-  const arrastrar = (e: EventoPuntero) => {
+  const arrastrar = (y: number) => {
     const id = arrastrando, ol = lista.current;
     if (!id || !ol) return;
     const filas = [...ol.children] as HTMLElement[];
@@ -308,12 +399,13 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
       ps.forEach((x, k) => {
         if (x === id) return;
         const r = filas[k]?.getBoundingClientRect();
-        if (r && e.clientY > r.top + r.height / 2) destino++;
+        if (r && y > r.top + r.height / 2) destino++;
       });
       const n = [...otros.slice(0, destino), id, ...otros.slice(destino)];
       return n.every((x, k) => x === ps[k]) ? ps : n;
     });
   };
+  manejo.current = { mover: arrastrar, soltar };
   const disponibles = equipo.filter((c) => !personas.includes(c.id));
 
   const guardar = async () => {
@@ -347,12 +439,8 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
                   onPointerDown={(e) => {
                     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
                     e.preventDefault();
-                    e.currentTarget.setPointerCapture(e.pointerId);
                     setArrastrando(id);
                   }}
-                  onPointerMove={arrastrar}
-                  onPointerUp={soltar}
-                  onPointerCancel={soltar}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); mover(i, e.key === "ArrowUp" ? -1 : 1); }
                   }}>
