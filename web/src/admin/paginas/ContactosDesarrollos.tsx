@@ -6,7 +6,7 @@
  * «Última vez» = lo más reciente entre la marca, rondas anteriores y los pedidos por WhatsApp / «Abrir lista».
  * El nombre lleva a las unidades del desarrollo, y «Pendiente de actualización» se prende acá (antes en Resumen general).
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type PointerEvent as EventoPuntero } from "react";
 import { Link, useSearchParams } from "react-router";
 import { cambiarDesactualizado, cambiarDesactualizadoVarios, leerPendientesActualizacion, listarDesarrollos, mensajeError } from "../servicio";
 import {
@@ -277,6 +277,8 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
   const [link, setLink] = useState("");
   const [nombre, setNombre] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [arrastrando, setArrastrando] = useState<string | null>(null);
+  const lista = useRef<HTMLOListElement>(null);
   const [antes, setAntes] = useState<Fila | null>(null);
   if (fila !== antes) {
     setAntes(fila);
@@ -286,12 +288,32 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
   }
   if (!fila) return <Modal titulo="Contactos" abierta={false} onCerrar={onCerrar}>{null}</Modal>;
 
+  // Teclado (accesibilidad): con la fila enfocada, flechas arriba / abajo la mueven.
   const mover = (i: number, d: -1 | 1) => setPersonas((ps) => {
     const n = [...ps]; const j = i + d;
     if (j < 0 || j >= n.length) return ps;
     [n[i], n[j]] = [n[j]!, n[i]!];
     return n;
   });
+  // 09/12/2026: se ordena agarrando la fila y deslizándola (mouse o dedo), sin flechitas.
+  const soltar = () => setArrastrando(null);
+  const arrastrar = (e: EventoPuntero) => {
+    const id = arrastrando, ol = lista.current;
+    if (!id || !ol) return;
+    const filas = [...ol.children] as HTMLElement[];
+    setPersonas((ps) => {
+      const otros = ps.filter((x) => x !== id);
+      // destino = cuántas de las otras filas quedaron por encima del puntero
+      let destino = 0;
+      ps.forEach((x, k) => {
+        if (x === id) return;
+        const r = filas[k]?.getBoundingClientRect();
+        if (r && e.clientY > r.top + r.height / 2) destino++;
+      });
+      const n = [...otros.slice(0, destino), id, ...otros.slice(destino)];
+      return n.every((x, k) => x === ps[k]) ? ps : n;
+    });
+  };
   const disponibles = equipo.filter((c) => !personas.includes(c.id));
 
   const guardar = async () => {
@@ -314,15 +336,29 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
             <input type="text" value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} placeholder="No está en la página" /></label>
         ) : null}
 
-        <div className="adm-campo"><span>Quiénes tienen contacto <small>(el 1 es a quién pedirle primero)</small></span>
+        <div className="adm-campo"><span>Quiénes tienen contacto <small>(el 1 es a quién pedirle primero; para cambiar el orden, agarrá un nombre y deslizalo)</small></span>
           {personas.length ? (
-            <ol className="adm-ctd-orden">
+            <ol className={arrastrando ? "adm-ctd-orden moviendo" : "adm-ctd-orden"} ref={lista}>
               {personas.map((id, i) => (
-                <li key={id}>
+                <li key={id} tabIndex={0}
+                  className={arrastrando === id ? "arrastrando" : undefined}
+                  title="Agarrá y deslizá para cambiar el orden"
+                  aria-label={`${i + 1}. ${colegas.get(id)?.nombre_apellido ?? "Colega quitado"}. Para moverlo, flechas arriba o abajo.`}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setArrastrando(id);
+                  }}
+                  onPointerMove={arrastrar}
+                  onPointerUp={soltar}
+                  onPointerCancel={soltar}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); mover(i, e.key === "ArrowUp" ? -1 : 1); }
+                  }}>
+                  <span className="adm-ctd-agarre" aria-hidden="true">⠿</span>
                   <span className="adm-ctd-n">{i + 1}</span>
                   <span className="adm-ctd-nom">{colegas.get(id)?.nombre_apellido ?? "Colega quitado"}</span>
-                  <button type="button" className="adm-btn chico" onClick={() => mover(i, -1)} disabled={i === 0} aria-label="Subir">↑</button>
-                  <button type="button" className="adm-btn chico" onClick={() => mover(i, 1)} disabled={i === personas.length - 1} aria-label="Bajar">↓</button>
                   <button type="button" className="adm-btn chico texto-peligro" onClick={() => setPersonas((ps) => ps.filter((x) => x !== id))} aria-label="Quitar">✕</button>
                 </li>
               ))}

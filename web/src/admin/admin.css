@@ -458,6 +458,13 @@ button.adm-ctd-persona:hover { border-color: #25D366; background: #F2FBF5; }
 .adm-ctd-orden { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .adm-ctd-orden li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--linea); background: #FBFAF7; }
 .adm-ctd-orden .adm-ctd-nom { flex: 1; min-width: 0; }
+/* 09/12/2026: ordenar agarrando y deslizando (sin flechitas) */
+.adm-ctd-orden li { cursor: grab; touch-action: none; user-select: none; transition: box-shadow .15s, background .15s; }
+.adm-ctd-orden li:hover { background: #fff; border-color: #D9D2C5; }
+.adm-ctd-orden li:focus-visible { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.adm-ctd-orden.moviendo, .adm-ctd-orden.moviendo li { cursor: grabbing; }
+.adm-ctd-orden li.arrastrando { background: #fff; border-color: var(--tinta); box-shadow: 0 6px 18px rgba(38, 51, 59, .18); position: relative; z-index: 1; }
+.adm-ctd-agarre { color: #A9A39A; font-size: 15px; line-height: 1; letter-spacing: -1px; }
 .adm-ctd-sumar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 /* ---------- Métricas: detalle de cada colega por día y visita (02/12/2026) ---------- */
