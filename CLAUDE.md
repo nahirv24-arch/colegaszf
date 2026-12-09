@@ -228,6 +228,10 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   El trozo del mapa pesa ~290 KB comprimido, pero se carga aparte, solo donde hay mapa.
   **Sin círculos que junten pines (03/12, Nahir no los quiere):** se quitó el agrupado; cada pin se ve siempre suelto
   (de lejos, los de Nueva Córdoba quedan encimados). EN PRODUCCIÓN desde el 03/12 con OK de Nahir.
+- **Contactos: ordenar agarrando y deslizando (09/12, EN PRODUCCIÓN desde el 09/12 con OK de Nahir; sin migración):** en el
+  editor de Contactos (`ContactosDesarrollos.tsx`) ya no hay flechitas ↑ ↓: se agarra el nombre (⠿) y se desliza, con mouse o
+  dedo (pointer events, sin librerías); con teclado, flechas sobre la fila enfocada. Ojo: Cloudflare arma los archivos con
+  otros nombres que `npm run build` local; para comprobar lo publicado, buscar el nombre del archivo desde el `index` en vivo.
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
