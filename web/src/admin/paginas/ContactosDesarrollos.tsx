@@ -6,7 +6,7 @@
  * «Última vez» = lo más reciente entre la marca, rondas anteriores y los pedidos por WhatsApp / «Abrir lista».
  * El nombre lleva a las unidades del desarrollo, y «Pendiente de actualización» se prende acá (antes en Resumen general).
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as EventoPuntero } from "react";
+import { useMemo, useRef, useState, type PointerEvent as EventoPuntero } from "react";
 import { Link, useSearchParams } from "react-router";
 import { cambiarDesactualizado, cambiarDesactualizadoVarios, leerPendientesActualizacion, listarDesarrollos, mensajeError } from "../servicio";
 import {
@@ -14,6 +14,7 @@ import {
   linkWhatsapp, listarColegas, listarContactos,
   marcarActualizado, marcarPedido, type Actualizados, type ClaveContactos, type Colega, type ContactoDesarrollo,
 } from "../servicioColegas";
+import { useArrastre, type Arrastre } from "../ordenar";
 import { hoyISO } from "../servicioSeguimiento";
 import { Cargando, ErrorCaja, Modal, useAvisos, useCarga, useConfirmar } from "../ui";
 import { PestanasDesarrollos } from "./ListaDesarrollos";
@@ -32,27 +33,6 @@ interface Fila {
 const MOSTRAR = [["todos", "Todos"], ["falta", "Falta actualizar"], ["pendiente", "Pendientes de actualización"]] as const;
 type Mostrar = (typeof MOSTRAR)[number][0];
 
-/**
- * Arrastre con mouse o dedo (09/12/2026): mientras se arrastra, escucha en toda la ventana. Así no se pierde al
- * soltar aunque la fila cambie de lugar en la pantalla (si no, el navegador a veces «suelta» la fila y queda trabada).
- */
-interface Arrastre { mover: (y: number) => void; soltar: () => void }
-function useArrastre(activo: boolean, manejo: { readonly current: Arrastre }) {
-  useEffect(() => {
-    if (!activo) return;
-    const mv = (e: PointerEvent) => manejo.current.mover(e.clientY);
-    const up = () => manejo.current.soltar();
-    window.addEventListener("pointermove", mv);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    return () => {
-      window.removeEventListener("pointermove", mv);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-    };
-  }, [activo, manejo]);
-}
-
 export function ContactosDesarrollos() {
   const carga = useCarga(async () => {
     const [contactos, colegas, desarrollos, actualizados, ultimas, pendientes, orden] = await Promise.all([
@@ -66,7 +46,7 @@ export function ContactosDesarrollos() {
   const cuerpo = useRef<HTMLTableSectionElement>(null);
   const ordenAlEmpezar = useRef<string[]>([]);
   const manejoFilas = useRef<Arrastre>({ mover: () => {}, soltar: () => {} });
-  useArrastre(!!moviendo, manejoFilas);
+  useArrastre(!!moviendo, manejoFilas, cuerpo);
   const avisar = useAvisos();
   const confirmar = useConfirmar();
   // Lo marcado se muestra al instante; si falla al guardar, vuelve atrás.
@@ -218,7 +198,7 @@ export function ContactosDesarrollos() {
     setOrdenVivo(claves());
     setMoviendo(clave);
   };
-  const moverFila = (y: number) => {
+  const moverFila = (_x: number, y: number) => {
     const clave = moviendo;
     if (!clave || !cuerpo.current) return;
     const otros = [...cuerpo.current.querySelectorAll<HTMLTableRowElement>("tr[data-clave]")].filter((t) => t.dataset.clave !== clave);
@@ -369,7 +349,7 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
   const [arrastrando, setArrastrando] = useState<string | null>(null);
   const lista = useRef<HTMLOListElement>(null);
   const manejo = useRef<Arrastre>({ mover: () => {}, soltar: () => {} });
-  useArrastre(!!arrastrando, manejo);
+  useArrastre(!!arrastrando, manejo, lista);
   const [antes, setAntes] = useState<Fila | null>(null);
   if (fila !== antes) {
     setAntes(fila);
@@ -388,7 +368,7 @@ function EditorContactos({ fila, equipo, colegas, onCerrar, onGuardado }: {
   });
   // 09/12/2026: se ordena agarrando la fila y deslizándola (mouse o dedo), sin flechitas.
   const soltar = () => setArrastrando(null);
-  const arrastrar = (y: number) => {
+  const arrastrar = (_x: number, y: number) => {
     const id = arrastrando, ol = lista.current;
     if (!id || !ol) return;
     const filas = [...ol.children] as HTMLElement[];

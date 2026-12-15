@@ -144,9 +144,14 @@ a.adm-tarjeta:hover { border-top-color: var(--rojo); }
 .adm-nowrap .adm-btn + .adm-btn { margin-left: 6px; }
 .adm-unidades td { white-space: nowrap; }
 .adm-col-orden { width: 1%; white-space: nowrap; }
-.adm-col-orden button { background: none; border: 1px solid transparent; width: 26px; height: 26px; cursor: pointer; color: var(--humo); font-size: 14px; }
-.adm-col-orden button:hover:not(:disabled) { border-color: var(--linea); color: var(--tinta); }
-.adm-col-orden button:disabled { opacity: .25; cursor: default; }
+/* 15/12/2026: puntitos (⠿) para agarrar y arrastrar, en lugar de flechitas (admin/ordenar.tsx) */
+.adm-asa { border: 0; background: none; padding: 7px 6px; color: #A9A39A; font-size: 17px; line-height: 1; cursor: grab; touch-action: none; border-radius: 4px; user-select: none; }
+.adm-asa:hover { color: var(--tinta); background: #EFEBE3; }
+.adm-asa:focus-visible { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.adm-asa[aria-disabled] { opacity: .35; cursor: default; }
+:root:has(.adm-asa.agarrada), :root:has(.adm-asa.agarrada) * { cursor: grabbing !important; user-select: none; }
+tr.adm-moviendo td { background: #fff; box-shadow: inset 0 2px 0 var(--tinta), inset 0 -2px 0 var(--tinta); }
+li.adm-moviendo { background: #fff !important; outline: 2px solid var(--tinta); box-shadow: 0 8px 22px rgba(38, 51, 59, .22); position: relative; z-index: 1; }
 .adm-banda th { background: var(--tinta) !important; color: #fff !important; letter-spacing: .2em; }
 .adm-banda th span { color: #A9B4BC; letter-spacing: .06em; text-transform: none; font-weight: 300; margin-left: 10px; }
 .adm-dif { margin-top: 10px; font-size: 13px; }
@@ -203,8 +208,8 @@ a.adm-tarjeta:hover { border-top-color: var(--rojo); }
 .adm-logo-muestra .adm-ayuda { color: #C8CFD4; }
 .adm-miniaturas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .adm-miniaturas.chicas { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-.adm-mini { background: #FBFAF7; border: 1px solid var(--linea); padding: 8px; display: flex; flex-direction: column; gap: 6px; cursor: grab; transition: border-color .15s, transform .15s; }
-.adm-mini.sobre { border-color: var(--rojo); transform: scale(1.02); }
+.adm-mini { position: relative; background: #FBFAF7; border: 1px solid var(--linea); padding: 8px; display: flex; flex-direction: column; gap: 6px; cursor: grab; transition: border-color .15s, transform .15s; }
+.adm-mini > .adm-asa { position: absolute; top: 12px; right: 12px; z-index: 1; background: rgba(255,255,255,.94); color: var(--tinta); box-shadow: 0 1px 4px rgba(38, 51, 59, .25); }
 .adm-mini.quitado { cursor: default; opacity: .8; }
 .adm-mini img, .adm-mini-elegir img { width: 100%; aspect-ratio: 4/3; height: auto; object-fit: contain; background: #fff; display: block; }
 .adm-mini-img { position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; }
@@ -331,9 +336,6 @@ a.adm-tarjeta:hover { border-top-color: var(--rojo); }
 .adm-com-medio { min-width: 120px; }
 .adm-com-ancho { min-width: 210px; }
 .adm-com-orden { white-space: nowrap; }
-.adm-com-orden button { border: 1px solid var(--linea); background: #fff; width: 26px; height: 26px; cursor: pointer; color: var(--tinta); }
-.adm-com-orden button + button { margin-left: 2px; }
-.adm-com-orden button:disabled { opacity: .3; cursor: default; }
 .adm-com-error { color: var(--rojo); font-size: 13px; margin-top: 10px; }
 .adm-com textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 8px; border: 1px solid var(--linea);
   background: #fff; color: var(--tinta); border-radius: 0; resize: vertical; min-height: 34px; }
@@ -358,12 +360,8 @@ a.adm-tarjeta:hover { border-top-color: var(--rojo); }
 .adm-orden li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--linea); background: #fff; cursor: grab; user-select: none; }
 .adm-orden li:last-child { border-bottom: 0; }
 .adm-orden li:hover { background: var(--crema); }
-.adm-orden li.arrastrando { opacity: .55; background: var(--crema); outline: 1px dashed var(--tinta); }
-.adm-orden .asa { color: var(--humo); letter-spacing: -.25em; font-size: 13px; }
 .adm-orden .num { width: 22px; text-align: right; font-variant-numeric: tabular-nums; color: var(--humo); font-size: 13px; }
 .adm-orden .nom { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.adm-orden .flechas { display: flex; gap: 4px; }
-.adm-orden .flechas .adm-btn { padding: 3px 9px; }
 
 /* Logo en Configuración (se reemplaza igual que la portada general) */
 .adm-logo-fila { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--linea); }

@@ -4,6 +4,7 @@ import { FILA_VACIA, filaDePropiedad, filasDeCsv, MONEDAS, OPERACIONES, TIPOS, t
 import { mensajeError } from "../servicio";
 import { CATEGORIAS_PANEL, type ClavePanel } from "../servicioPropiedades";
 import { erroresFila, guardarTablaComercios, leerTablaComercios, publicarTablaComercios } from "../servicioComercios";
+import { useOrdenar } from "../ordenar";
 import { Cargando, ErrorCaja, useAvisos, useCarga, useConfirmar } from "../ui";
 
 interface Renglon {
@@ -45,6 +46,9 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
   const [quitadas, setQuitadas] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
+  const porClave = new Map(renglones.map((r) => [r.clave, r]));
+  const o = useOrdenar({ ids: renglones.map((r) => r.clave), bloqueado: ocupado,
+    alSoltar: (claves) => setRenglones((rs) => claves.map((c) => rs.find((r) => r.clave === c)!)) });
 
   // Al cargar (o recargar después de guardar), la tabla vuelve a lo que hay en la base.
   useEffect(() => {
@@ -79,13 +83,6 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
 
   const cambiar = (clave: string, k: keyof FilaComercio, v: string) =>
     setRenglones((rs) => rs.map((r) => (r.clave === clave ? { ...r, fila: { ...r.fila, [k]: v } } : r)));
-  const mover = (i: number, d: -1 | 1) => setRenglones((rs) => {
-    const j = i + d;
-    if (j < 0 || j >= rs.length) return rs;
-    const copia = [...rs];
-    [copia[i], copia[j]] = [copia[j]!, copia[i]!];
-    return copia;
-  });
   const agregar = () => setRenglones((rs) => [...rs, { clave: nuevaClave(), id: null, fila: { ...FILA_VACIA, tipo: tipos[0] ?? "" }, original: "" }]);
   const quitar = async (r: Renglon) => {
     if (r.id) {
@@ -204,15 +201,12 @@ export function TablaComerciosPanel({ clave }: { readonly clave: ClavePanel }) {
               <th aria-label="Quitar" />
             </tr>
           </thead>
-          <tbody>
-            {renglones.map((r, i) => {
+          <tbody ref={o.contenedor}>
+            {o.orden.map((c) => porClave.get(c)!).map((r) => {
               const err = erroresFila(r.fila);
               return (
-                <tr key={r.clave}>
-                  <td className="adm-com-orden">
-                    <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} aria-label="Subir">↑</button>
-                    <button type="button" onClick={() => mover(i, 1)} disabled={i === renglones.length - 1} aria-label="Bajar">↓</button>
-                  </td>
+                <tr key={r.clave} data-orden={r.clave} className={o.moviendo === r.clave ? "adm-moviendo" : undefined}>
+                  <td className="adm-com-orden">{o.asa(r.clave, r.fila.direccion || "la fila")}</td>
                   {columnas.map(([k, t, ancho]) => (
                     <td key={k} className={`adm-com-${ancho}`}>
                       {k === "operacion" ? (

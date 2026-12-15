@@ -6,6 +6,7 @@ import {
   crearUnidad, guardarDesarrollo, guardarUnidad, listarUnidades, mensajeError, quitarUnidad, reordenarUnidades,
   restaurarUnidad, type FilaDesarrollo, type FilaUnidad,
 } from "../servicio";
+import { useOrdenar } from "../ordenar";
 import { Cargando, ErrorCaja, Modal, useAvisos, useCarga, useConfirmar } from "../ui";
 
 const sinAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -39,18 +40,15 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
 
   const hacer = async (f: () => Promise<void>, ok: string) => {
     setTrabajando(true);
-    try { await f(); avisar("ok", ok); carga.recargar(); onCambio(); }
-    catch (e) { avisar("error", mensajeError(e)); carga.recargar(); }
+    try { await f(); avisar("ok", ok); carga.recargar(); onCambio(); return true; }
+    catch (e) { avisar("error", mensajeError(e)); carga.recargar(); return false; }
     finally { setTrabajando(false); }
   };
 
-  const mover = (u: FilaUnidad, delta: number) => {
-    const ids = activas.map((x) => x.id);
-    const i = ids.indexOf(u.id); const j = i + delta;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
-    void hacer(() => reordenarUnidades(desarrollo.id, ids), "Orden guardado.");
-  };
+  const o = useOrdenar({ ids: activas.map((u) => u.id), bloqueado: trabajando || filtrando,
+    alSoltar: (ids) => hacer(() => reordenarUnidades(desarrollo.id, ids), "Orden guardado.") });
+  const porId = new Map(activas.map((u) => [u.id, u]));
+  const filas = filtrando ? visibles : o.orden.map((id) => porId.get(id)!);
 
   if (carga.cargando && !carga.datos) return <Cargando texto="Cargando unidades…" />;
   if (carga.error) return <ErrorCaja texto={carga.error} reintentar={carga.recargar} />;
@@ -86,8 +84,8 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
             {cols.map(([k, t]) => <th key={k}>{t}</th>)}
             <th><span className="adm-sr">Acciones</span></th>
           </tr></thead>
-          <tbody>
-            {visibles.flatMap((u, idx) => {
+          <tbody ref={o.contenedor}>
+            {filas.flatMap((u, idx) => {
               const filas = [];
               const g = u.campos.grupo;
               if (g && g !== grupoActual) {
@@ -95,12 +93,9 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
                 filas.push(<tr key={`g-${g}-${idx}`} className="adm-banda"><th colSpan={cols.length + 2}>{g} <span>{activas.filter((x) => x.campos.grupo === g).length} unidades</span></th></tr>);
               }
               filas.push(
-                <tr key={u.id}>
+                <tr key={u.id} data-orden={u.id} className={o.moviendo === u.id ? "adm-moviendo" : undefined}>
                   {!filtrando ? (
-                    <td className="adm-col-orden">
-                      <button type="button" aria-label="Subir" disabled={trabajando || u.id === activas[0]?.id} onClick={() => mover(u, -1)}>↑</button>
-                      <button type="button" aria-label="Bajar" disabled={trabajando || u.id === activas[activas.length - 1]?.id} onClick={() => mover(u, 1)}>↓</button>
-                    </td>
+                    <td className="adm-col-orden">{o.asa(u.id, [u.campos.piso, u.campos.unidad].filter(Boolean).join(" ") || "la unidad")}</td>
                   ) : null}
                   {cols.map(([k]) => (
                     <td key={k} className={k === "estado" ? "" : "num"}>
@@ -271,7 +266,7 @@ function EditorColumnas({ abierto, cols, usaPorDefecto, clavesEnDatos, onCerrar,
 
   const usadas = new Set(lista.map(([k]) => k));
   const disponibles = clavesEnDatos.filter((k) => !usadas.has(k) && k !== "grupo");
-  const mover = (i: number, d: number) => { const n = [...lista]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j]!, n[i]!]; setLista(n); };
+  const o = useOrdenar({ ids: lista.map(([k]) => k), alSoltar: (claves) => setLista((l) => claves.map((c) => l.find(([k]) => k === c)!)) });
   const claveNueva = (titulo: string) => {
     let base = sinAcentos(titulo).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "columna";
     if (base === "grupo") base = "grupo_2";
@@ -284,16 +279,15 @@ function EditorColumnas({ abierto, cols, usaPorDefecto, clavesEnDatos, onCerrar,
       <p className="adm-ayuda">Cambiá los títulos, el orden o qué columnas se muestran. <b>Quitar una columna no borra datos</b>:
         los valores quedan guardados en cada unidad y la podés volver a agregar.
         {usaPorDefecto ? " Este desarrollo todavía usa las columnas por defecto; al guardar quedan como propias." : ""}</p>
-      <ol className="adm-columnas">
-        {lista.map(([k, t], i) => (
-          <li key={k}>
+      <ol className="adm-columnas" ref={o.contenedor}>
+        {o.orden.map((c) => lista.find(([k]) => k === c)!).map(([k, t], i) => (
+          <li key={k} data-orden={k} className={o.moviendo === k ? "adm-moviendo" : undefined}>
+            {o.asa(k, t || "la columna")}
             <span className="adm-col-num">{i + 1}</span>
             <label className="adm-campo"><span className="adm-sr">Título de la columna {k}</span>
-              <input type="text" value={t} onChange={(e) => { const n = [...lista]; n[i] = [k, e.target.value]; setLista(n); }} /></label>
+              <input type="text" value={t} onChange={(e) => setLista(lista.map((c) => (c[0] === k ? [k, e.target.value] : c)))} /></label>
             <code title="Nombre interno del dato">{k}</code>
-            <button type="button" className="adm-btn chico" aria-label={`Subir ${t}`} disabled={i === 0} onClick={() => mover(i, -1)}>↑</button>
-            <button type="button" className="adm-btn chico" aria-label={`Bajar ${t}`} disabled={i === lista.length - 1} onClick={() => mover(i, 1)}>↓</button>
-            <button type="button" className="adm-btn chico texto-peligro" onClick={() => setLista(lista.filter((_, x) => x !== i))}>Quitar</button>
+            <button type="button" className="adm-btn chico texto-peligro" onClick={() => setLista(lista.filter((c) => c[0] !== k))}>Quitar</button>
           </li>
         ))}
       </ol>
