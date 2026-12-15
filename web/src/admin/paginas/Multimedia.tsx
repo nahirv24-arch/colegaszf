@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   editarPlano, listarMedios, mensajeError, quitarMedio, reemplazarMedio, rehacerVista, reordenarMedios, restaurarMedio,
   subirMedio, urlMedio, urlMiniatura, usarComoPortada, type FilaMedio, type TipoMedio,
 } from "../servicio";
+import { useOrdenar } from "../ordenar";
 import { Cargando, ErrorCaja, Modal, pesoLegible, useAvisos, useCarga, useConfirmar } from "../ui";
 import { etiquetaPlano, TIPOLOGIAS } from "../../utilidades/planos";
 
@@ -37,8 +38,8 @@ export function Multimedia({ desarrolloId, onCambio }: { readonly desarrolloId: 
 
   const hacer = async (f: () => Promise<void>, ok: string) => {
     setTrabajando(true);
-    try { await f(); avisar("ok", ok); }
-    catch (e) { avisar("error", mensajeError(e)); }
+    try { await f(); avisar("ok", ok); return true; }
+    catch (e) { avisar("error", mensajeError(e)); return false; }
     finally { setTrabajando(false); carga.recargar(); onCambio(); }
   };
 
@@ -77,7 +78,7 @@ export function Multimedia({ desarrolloId, onCambio }: { readonly desarrolloId: 
         <SeccionMedios key={s.tipo} {...s} desarrolloId={desarrolloId} lista={activos(s.tipo)} quitados={quitados(s.tipo)}
           trabajando={trabajando} onVer={setViendo}
           onListo={() => { carga.recargar(); onCambio(); }}
-          onReordenar={(ids) => void hacer(() => reordenarMedios(desarrolloId, s.tipo, ids), "Orden guardado.")}
+          onReordenar={(ids) => hacer(() => reordenarMedios(desarrolloId, s.tipo, ids), "Orden guardado.")}
           onReemplazar={(m, f) => void hacer(async () => { const aviso = await reemplazarMedio(m, f); if (aviso) avisar("info", aviso); }, "Archivo reemplazado. El anterior se conserva para las versiones ya publicadas.")}
           onQuitar={async (m) => {
             if (await confirmar({ titulo: "Quitar archivo", confirmar: "Quitar", peligro: true,
@@ -201,22 +202,14 @@ function Quitados({ lista, trabajando, onRecuperar }: { readonly lista: FilaMedi
 function SeccionMedios({ tipo, titulo, ayuda, desarrolloId, lista, quitados, trabajando, onVer, onListo, onReordenar, onReemplazar, onQuitar, onPortada, onDatos, onRehacerVista, onRecuperar }: {
   readonly tipo: TipoMedio; readonly titulo: string; readonly ayuda: string; readonly desarrolloId: string;
   readonly lista: FilaMedio[]; readonly quitados: FilaMedio[]; readonly trabajando: boolean;
-  readonly onVer: (m: FilaMedio) => void; readonly onListo: () => void; readonly onReordenar: (ids: string[]) => void;
+  readonly onVer: (m: FilaMedio) => void; readonly onListo: () => void; readonly onReordenar: (ids: string[]) => Promise<boolean>;
   readonly onReemplazar: (m: FilaMedio, f: File) => void; readonly onQuitar: (m: FilaMedio) => void;
   readonly onPortada?: (m: FilaMedio) => void; readonly onRecuperar: (m: FilaMedio) => void;
   /** Solo planos: editar nombre / tipología / variante y rehacer la miniatura de un PDF. */
   readonly onDatos?: (m: FilaMedio) => void; readonly onRehacerVista?: (m: FilaMedio) => void;
 }) {
-  const arrastrando = useRef<number | null>(null);
-  const [sobre, setSobre] = useState<number | null>(null);
-  const mover = (de: number, a: number) => {
-    if (a < 0 || a >= lista.length || de === a) return;
-    const ids = lista.map((m) => m.id);
-    const [x] = ids.splice(de, 1);
-    ids.splice(a, 0, x!);
-    onReordenar(ids);
-  };
-  const soltar = (e: DragEvent, i: number) => { e.preventDefault(); setSobre(null); if (arrastrando.current !== null) mover(arrastrando.current, i); arrastrando.current = null; };
+  const o = useOrdenar({ ids: lista.map((m) => m.id), alSoltar: onReordenar, grilla: true, bloqueado: trabajando });
+  const porId = new Map(lista.map((m) => [m.id, m]));
 
   return (
     <section className="adm-panel adm-medios-sec" aria-labelledby={`sec-${tipo}`}>
@@ -225,12 +218,11 @@ function SeccionMedios({ tipo, titulo, ayuda, desarrolloId, lista, quitados, tra
       <SubirArchivos tipo={tipo} desarrolloId={desarrolloId} multiple texto="Subir archivos" onListo={onListo} />
       {lista.length ? (
         <>
-          <p className="adm-nota">Arrastrá una imagen para cambiar el orden, o usá las flechas ← →.</p>
-          <ol className="adm-miniaturas" aria-label={`${titulo}, en orden`}>
-            {lista.map((m, i) => (
-              <li key={m.id} className={sobre === i ? "adm-mini sobre" : "adm-mini"} draggable={!trabajando}
-                  onDragStart={(e) => { arrastrando.current = i; e.dataTransfer.effectAllowed = "move"; }}
-                  onDragOver={(e) => { e.preventDefault(); setSobre(i); }} onDragLeave={() => setSobre(null)} onDrop={(e) => soltar(e, i)}>
+          <p className="adm-nota">Para cambiar el orden, agarrá los puntitos ⠿ (o la imagen) y arrastrá.</p>
+          <ol className="adm-miniaturas" aria-label={`${titulo}, en orden`} ref={o.contenedor}>
+            {o.orden.map((id) => porId.get(id)!).map((m, i) => (
+              <li key={m.id} data-orden={m.id} className={o.moviendo === m.id ? "adm-mini adm-moviendo" : "adm-mini"} {...o.area(m.id)}>
+                {o.asa(m.id, `${titulo.toLowerCase()} ${i + 1}`)}
                 <button type="button" className="adm-mini-img" onClick={() => onVer(m)} aria-label={`Ver ${titulo.toLowerCase()} ${i + 1}`}>
                   <Miniatura m={m} />
                   <span className="adm-mini-n">{i + 1}</span>
@@ -241,8 +233,6 @@ function SeccionMedios({ tipo, titulo, ayuda, desarrolloId, lista, quitados, tra
                 ) : null}
                 <InfoArchivo m={m} />
                 <div className="adm-mini-acc">
-                  <button type="button" aria-label="Mover antes" disabled={trabajando || i === 0} onClick={() => mover(i, i - 1)}>←</button>
-                  <button type="button" aria-label="Mover después" disabled={trabajando || i === lista.length - 1} onClick={() => mover(i, i + 1)}>→</button>
                   {onDatos ? <button type="button" disabled={trabajando} onClick={() => onDatos(m)}>Datos</button> : null}
                   <label className="adm-mini-reemplazar">Reemplazar
                     <input type="file" accept={aceptaDe(tipo)} disabled={trabajando} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onReemplazar(m, f); }} /></label>

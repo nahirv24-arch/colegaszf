@@ -4,6 +4,7 @@ import {
   ACEPTA_IMAGENES, listarMediosProp, quitarMedioProp, reemplazarMedioProp, renombrarDocumento, reordenarMediosProp, restaurarMedioProp,
   subirMedioProp, urlMedioProp, usarComoPortadaProp, type FilaMedioProp, type TipoMedioProp,
 } from "../servicioPropiedades";
+import { Ordenable } from "../ordenar";
 import { Cargando, ErrorCaja, Modal, pesoLegible, useAvisos, useCarga, useConfirmar } from "../ui";
 
 type Progreso = { nombre: string; estado: "esperando" | "subiendo" | "ok" | "error"; mensaje?: string };
@@ -24,8 +25,8 @@ export function MaterialPropiedad({ propiedadId, onCambio }: { readonly propieda
   const listo = () => { carga.recargar(); onCambio(); };
   const hacer = async (f: () => Promise<void>, ok: string) => {
     setTrabajando(true);
-    try { await f(); avisar("ok", ok); }
-    catch (e) { avisar("error", mensajeError(e)); }
+    try { await f(); avisar("ok", ok); return true; }
+    catch (e) { avisar("error", mensajeError(e)); return false; }
     finally { setTrabajando(false); listo(); }
   };
   const quitar = async (m: FilaMedioProp) => {
@@ -42,13 +43,7 @@ export function MaterialPropiedad({ propiedadId, onCambio }: { readonly propieda
   const quitados = (t: TipoMedioProp) => todos.filter((m) => m.tipo === t && m.eliminado_en);
   const portada = activos("portada")[0];
   const fotos = activos("foto");
-  const mover = (tipo: TipoMedioProp, lista: FilaMedioProp[], de: number, a: number) => {
-    if (a < 0 || a >= lista.length) return;
-    const ids = lista.map((m) => m.id);
-    const [x] = ids.splice(de, 1);
-    ids.splice(a, 0, x!);
-    void hacer(() => reordenarMediosProp(propiedadId, tipo, ids), "Orden guardado.");
-  };
+  const ordenar = (tipo: TipoMedioProp) => (ids: string[]) => hacer(() => reordenarMediosProp(propiedadId, tipo, ids), "Orden guardado.");
 
   return (
     <div className="adm-seccion">
@@ -77,17 +72,19 @@ export function MaterialPropiedad({ propiedadId, onCambio }: { readonly propieda
               <span className="adm-ayuda">{s.ayuda}</span></div>
             <Subir tipo={s.tipo} propiedadId={propiedadId} multiple texto="Subir imágenes" onListo={listo} />
             {lista.length ? (
-              <ol className="adm-miniaturas" aria-label={`${s.titulo}, en orden`}>
-                {lista.map((m, i) => (
-                  <li key={m.id} className="adm-mini">
+              <Ordenable ids={lista.map((m) => m.id)} alSoltar={ordenar(s.tipo)} grilla bloqueado={trabajando}>{(o) => (
+              <>
+              <p className="adm-nota">Para cambiar el orden, agarrá los puntitos ⠿ (o la imagen) y arrastrá.</p>
+              <ol className="adm-miniaturas" aria-label={`${s.titulo}, en orden`} ref={o.contenedor}>
+                {o.orden.map((id) => lista.find((m) => m.id === id)!).map((m, i) => (
+                  <li key={m.id} data-orden={m.id} className={o.moviendo === m.id ? "adm-mini adm-moviendo" : "adm-mini"} {...o.area(m.id)}>
+                    {o.asa(m.id, `${s.titulo.toLowerCase()} ${i + 1}`)}
                     <button type="button" className="adm-mini-img" onClick={() => setViendo(m)} aria-label={`Ver ${s.titulo.toLowerCase()} ${i + 1}`}>
                       <img src={urlMedioProp(m)} alt="" loading="lazy" width={m.ancho ?? undefined} height={m.alto ?? undefined} />
                       <span className="adm-mini-n">{i + 1}</span>
                     </button>
                     <Info m={m} />
                     <div className="adm-mini-acc">
-                      <button type="button" aria-label="Mover antes" disabled={trabajando || i === 0} onClick={() => mover(s.tipo, lista, i, i - 1)}>←</button>
-                      <button type="button" aria-label="Mover después" disabled={trabajando || i === lista.length - 1} onClick={() => mover(s.tipo, lista, i, i + 1)}>→</button>
                       <label className="adm-mini-reemplazar">Reemplazar
                         <input type="file" accept={ACEPTA_IMAGENES} disabled={trabajando}
                                onChange={(e) => {
@@ -101,6 +98,8 @@ export function MaterialPropiedad({ propiedadId, onCambio }: { readonly propieda
                   </li>
                 ))}
               </ol>
+              </>
+              )}</Ordenable>
             ) : <p className="adm-nota">Todavía no hay archivos (en la página aparece como «Pendiente»).</p>}
             <Quitados lista={quitados(s.tipo)} trabajando={trabajando} onRecuperar={(m) => void hacer(() => restaurarMedioProp(m), "Archivo recuperado (quedó al final).")} />
           </section>
@@ -109,7 +108,7 @@ export function MaterialPropiedad({ propiedadId, onCambio }: { readonly propieda
 
       <Documentos propiedadId={propiedadId} lista={activos("documento")} quitados={quitados("documento")} trabajando={trabajando}
         onListo={listo} onQuitar={(m) => void quitar(m)}
-        onMover={(i, a) => mover("documento", activos("documento"), i, a)}
+        onOrdenar={ordenar("documento")}
         onRenombrar={(m, n) => void hacer(() => renombrarDocumento(m.id, n), "Nombre guardado.")}
         onRecuperar={(m) => void hacer(() => restaurarMedioProp(m), "Documento recuperado (quedó al final).")} />
 
@@ -120,9 +119,9 @@ export function MaterialPropiedad({ propiedadId, onCambio }: { readonly propieda
   );
 }
 
-function Documentos({ propiedadId, lista, quitados, trabajando, onListo, onQuitar, onMover, onRenombrar, onRecuperar }: {
+function Documentos({ propiedadId, lista, quitados, trabajando, onListo, onQuitar, onOrdenar, onRenombrar, onRecuperar }: {
   readonly propiedadId: string; readonly lista: FilaMedioProp[]; readonly quitados: FilaMedioProp[]; readonly trabajando: boolean;
-  readonly onListo: () => void; readonly onQuitar: (m: FilaMedioProp) => void; readonly onMover: (de: number, a: number) => void;
+  readonly onListo: () => void; readonly onQuitar: (m: FilaMedioProp) => void; readonly onOrdenar: (ids: string[]) => Promise<boolean>;
   readonly onRenombrar: (m: FilaMedioProp, nombre: string) => void; readonly onRecuperar: (m: FilaMedioProp) => void;
 }) {
   const [editando, setEditando] = useState<{ id: string; nombre: string } | null>(null);
@@ -134,10 +133,12 @@ function Documentos({ propiedadId, lista, quitados, trabajando, onListo, onQuita
       {lista.length ? (
         <div className="adm-tabla-caja">
           <table className="adm-tabla">
-            <thead><tr><th className="num">#</th><th>Nombre visible</th><th>Peso</th><th><span className="adm-sr">Acciones</span></th></tr></thead>
-            <tbody>
-              {lista.map((m, i) => (
-                <tr key={m.id}>
+            <thead><tr><th className="adm-col-orden"><span className="adm-sr">Orden</span></th><th className="num">#</th><th>Nombre visible</th><th>Peso</th><th><span className="adm-sr">Acciones</span></th></tr></thead>
+            <Ordenable ids={lista.map((m) => m.id)} alSoltar={onOrdenar} bloqueado={trabajando}>{(o) => (
+            <tbody ref={o.contenedor}>
+              {o.orden.map((id) => lista.find((m) => m.id === id)!).map((m, i) => (
+                <tr key={m.id} data-orden={m.id} className={o.moviendo === m.id ? "adm-moviendo" : undefined}>
+                  <td className="adm-col-orden">{o.asa(m.id, m.nombre || "el documento")}</td>
                   <td className="num">{i + 1}</td>
                   <td>{editando?.id === m.id ? (
                     <form className="adm-fila-agregar" onSubmit={(e) => { e.preventDefault(); onRenombrar(m, editando.nombre); setEditando(null); }}>
@@ -149,14 +150,13 @@ function Documentos({ propiedadId, lista, quitados, trabajando, onListo, onQuita
                   ) : <a href={urlMedioProp(m)} target="_blank" rel="noopener" className="adm-fuerte">{m.nombre || "Documento"}</a>}</td>
                   <td>{pesoLegible(m.bytes)}</td>
                   <td className="der adm-nowrap">
-                    <button type="button" className="adm-btn chico" aria-label="Mover antes" disabled={trabajando || i === 0} onClick={() => onMover(i, i - 1)}>↑</button>{" "}
-                    <button type="button" className="adm-btn chico" aria-label="Mover después" disabled={trabajando || i === lista.length - 1} onClick={() => onMover(i, i + 1)}>↓</button>{" "}
                     <button type="button" className="adm-btn chico" disabled={trabajando} onClick={() => setEditando({ id: m.id, nombre: m.nombre })}>Renombrar</button>{" "}
                     <button type="button" className="adm-btn chico texto-peligro" disabled={trabajando} onClick={() => onQuitar(m)}>Quitar</button>
                   </td>
                 </tr>
               ))}
             </tbody>
+            )}</Ordenable>
           </table>
         </div>
       ) : <p className="adm-nota">Todavía no hay documentos (en la página aparece como «Pendiente»).</p>}
