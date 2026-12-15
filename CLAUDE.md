@@ -237,7 +237,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `configuracion.contactos_orden` (privada, lista de claves «d:<id>» / «o:<nombre>»; la crea el panel la primera vez).
   Lo que no figura (un desarrollo nuevo) va al final. El arrastre (filas y personas) escucha en toda la ventana
   (`useArrastre`): con la captura del puntero, al moverse la fila el navegador a veces la «soltaba» y quedaba trabada.
-- **Ordenar arrastrando en todo el panel (15/12, en `desarrollo`, FALTA el OK de Nahir para producción; sin migración):**
+- **Ordenar arrastrando en todo el panel (15/12, EN PRODUCCIÓN desde el 15/12 con OK de Nahir; sin migración):**
   sin flechitas; puntitos ⠿ para agarrar y arrastrar (mouse o dedo; con teclado, flechas sobre los puntitos). Pieza compartida
   `admin/ordenar.tsx` (`useOrdenar` / `<Ordenable>`; cada elemento lleva `data-orden`; `grilla` para miniaturas; la pantalla se
   desplaza sola en los bordes). Usada en Terceros / Locales, Unidades y sus Columnas, «Ordenar la página», Multimedia y
