@@ -237,7 +237,7 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `configuracion.contactos_orden` (privada, lista de claves «d:<id>» / «o:<nombre>»; la crea el panel la primera vez).
   Lo que no figura (un desarrollo nuevo) va al final. El arrastre (filas y personas) escucha en toda la ventana
   (`useArrastre`): con la captura del puntero, al moverse la fila el navegador a veces la «soltaba» y quedaba trabada.
-- **Terceros: «Dormitorios» en lugar de «Tipo» (15/12, en `desarrollo`, FALTA el OK de Nahir para producción; sin migración):**
+- **Terceros: «Dormitorios» en lugar de «Tipo» (15/12, EN PRODUCCIÓN desde el 15/12 con OK de Nahir; sin migración):**
   `dormitorios` va en `propiedades.detalles` (número o «Monoambiente»; `dormitoriosDe` en `utilidades/comercios.ts`). En la página,
   Terceros muestra Dirección · Barrio · Dormitorios · m²…; «Tipo» sigue solo en el panel (arma los botones Departamentos / Casas
   si hay más de un tipo). Locales no cambia. El CSV acepta «Dormitorios». Se ve al cargar el dato y tocar «Publicar tabla».
