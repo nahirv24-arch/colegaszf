@@ -25,11 +25,13 @@ export interface FilaComercio {
   antiguedad: string;
   /** Solo Locales / oficinas: si está alquilado y da renta ("Sí", "No" o vacío) (02/12/2026). */
   renta: string;
+  /** Solo Terceros: cantidad de dormitorios ("2") o "Monoambiente" (15/12/2026). */
+  dormitorios: string;
 }
 
 export const FILA_VACIA: FilaComercio = {
   tipo: "Local", operacion: "venta", direccion: "", barrio: "", m2_cubiertos: "", m2_totales: "",
-  moneda: "USD", precio: "", cod_tokko: "", link: "", llave: "", escritura: "", antiguedad: "", renta: "",
+  moneda: "USD", precio: "", cod_tokko: "", link: "", llave: "", escritura: "", antiguedad: "", renta: "", dormitorios: "",
 };
 
 /** Tipos sugeridos en el panel (se puede escribir otro). */
@@ -59,6 +61,7 @@ export function filaDePropiedad(p: Pick<Propiedad, "titulo" | "operacion" | "dir
     escritura: d.escritura ?? "",
     antiguedad: d.antiguedad ?? "",
     renta: d.renta ?? "",
+    dormitorios: d.dormitorios ?? "",
   };
 }
 
@@ -96,6 +99,7 @@ const ENCABEZADOS: Readonly<Record<keyof FilaComercio, readonly string[]>> = {
   escritura: ["escritura", "tieneescritura", "conescritura", "escriturado"],
   antiguedad: ["antiguedad", "antig", "anos", "anosdeantiguedad", "edad"],
   renta: ["renta", "enrenta", "conrenta", "alquilado", "rentado", "inquilino"],
+  dormitorios: ["dormitorios", "dormitorio", "dorm", "dorms", "habitaciones", "cantdormitorios", "cantidaddedormitorios"],
 };
 
 /** Separa un CSV respetando comillas ("Corro 303, local 2" queda en una sola celda). Acepta coma o punto y coma. */
@@ -154,7 +158,7 @@ export function filasDeCsv(texto: string): { filas: FilaComercio[]; faltan: stri
   const faltan: string[] = [];
   for (const k of Object.keys(ENCABEZADOS) as (keyof FilaComercio)[]) {
     pos[k] = cab.findIndex((h) => ENCABEZADOS[k].includes(normal(h)));
-    if (pos[k] < 0 && k !== "link" && k !== "cod_tokko" && k !== "m2_cubiertos" && k !== "llave" && k !== "escritura" && k !== "antiguedad" && k !== "renta") faltan.push(k);
+    if (pos[k] < 0 && k !== "link" && k !== "cod_tokko" && k !== "m2_cubiertos" && k !== "llave" && k !== "escritura" && k !== "antiguedad" && k !== "renta" && k !== "dormitorios") faltan.push(k);
   }
   const v = (f: string[], k: keyof FilaComercio) => (pos[k] >= 0 ? (f[pos[k]] ?? "").trim() : "");
   const filas = resto.map((f) => ({
@@ -165,6 +169,7 @@ export function filasDeCsv(texto: string): { filas: FilaComercio[]; faltan: stri
     escritura: tieneONo(v(f, "escritura")),
     antiguedad: antiguedadDe(v(f, "antiguedad")),
     renta: siNo(v(f, "renta")),
+    dormitorios: dormitoriosDe(v(f, "dormitorios")),
   })).filter((f) => f.direccion);
   return { filas, faltan };
 }
@@ -177,6 +182,15 @@ export function idPara(f: FilaComercio, usados: ReadonlySet<string>): string {
   let id = limpio;
   for (let i = 2; usados.has(id); i++) id = `${limpio}-${i}`;
   return id;
+}
+
+/** Lo que se escribió en «Dormitorios», ordenado: "2 dorm." → "2"; "mono", "0" → "Monoambiente"; lo demás, tal cual. */
+export function dormitoriosDe(v: string): string {
+  const t = v.trim();
+  if (!t) return "";
+  if (/^mono/i.test(t) || /^0+$/.test(t)) return "Monoambiente";
+  const n = /^(\d{1,2})\s*(d|dorm|dorms|dormitorios?)?\.?$/i.exec(t);
+  return n ? String(Number(n[1])) : t;
 }
 
 /** Lo que se escribió en «Antigüedad», ordenado: "a estrenar" → "A estrenar"; "12 años" → "12"; lo demás, tal cual. */
