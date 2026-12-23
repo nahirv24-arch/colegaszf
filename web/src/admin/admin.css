@@ -553,3 +553,20 @@ button.adm-ctd-persona:hover { border-color: #25D366; background: #F2FBF5; }
 .adm-ctd-c6 { width: 120px; }
 .adm-ctd-nombre { color: inherit; text-decoration: none; }
 .adm-ctd-nombre:hover { color: var(--rojo, #BD1522); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- cuenta de la lista (23/12/2026) ---------- */
+.adm-cl { background: #fff; border: 1px solid var(--linea); padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+.adm-cl-ojo { background: #FBF3DC; border-color: #EBD9A6; }
+.adm-cl-cab { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; }
+.adm-cl-rot { display: block; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--humo); margin-bottom: 4px; }
+.adm-cl-ojo .adm-cl-rot { color: #7A5F17; }
+.adm-cl-que { font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
+.adm-cl-nota { margin: 4px 0 0; font-size: 14px; line-height: 1.5; white-space: pre-line; }
+.adm-cl-calc { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.adm-cl-calc .adm-campo { flex: 0 1 220px; }
+.adm-cl-res { min-width: 150px; }
+.adm-cl-res span { display: block; font-size: 12.5px; font-weight: 500; }
+.adm-cl-res b { display: block; font-family: var(--mono); font-weight: 500; font-size: 19px; line-height: 44px; }
+.adm-cl-calc .adm-btn { margin-bottom: 7px; }
+.adm-cl-ej { margin: 0; padding: 10px 14px; background: #FBF3DC; border: 1px solid #EBD9A6; font-size: 14px; }
+.adm-cl-ej b { font-weight: 500; }

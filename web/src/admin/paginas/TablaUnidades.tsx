@@ -7,6 +7,9 @@ import {
   restaurarUnidad, type FilaDesarrollo, type FilaUnidad,
 } from "../servicio";
 import { useOrdenar } from "../ordenar";
+import { leerCuentasLista } from "../servicioCuentaLista";
+import { textoCuenta, type CuentaLista } from "../../utilidades/cuentaLista";
+import { CalculadoraLista, CuentaDeLista } from "./CuentaDeLista";
 import { Cargando, ErrorCaja, Modal, useAvisos, useCarga, useConfirmar } from "../ui";
 
 const sinAcentos = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -19,6 +22,8 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
   const avisar = useAvisos();
   const confirmar = useConfirmar();
   const carga = useCarga(() => listarUnidades(desarrollo.id), [desarrollo.id]);
+  const cuentas = useCarga(leerCuentasLista, []);
+  const cuenta = cuentas.datos?.[desarrollo.id] ?? null;
   const [buscar, setBuscar] = useState("");
   const [grupo, setGrupo] = useState("");
   const [estado, setEstado] = useState("");
@@ -58,6 +63,8 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
     <div className="adm-seccion">
       <p className="adm-intro">Los cambios se guardan en el <b>borrador</b>. Los colegas los ven cuando tocás «Publicar cambios».
         Los precios y superficies se guardan como texto, tal cual los escribas.</p>
+      {cuentas.datos ? <CuentaDeLista key={desarrollo.id} desarrolloId={desarrollo.id} nombre={desarrollo.nombre} cuenta={cuenta} onGuardada={cuentas.recargar} />
+        : cuentas.error ? <p className="adm-nota">No se pudo leer la cuenta de la lista. <button type="button" className="adm-btn chico" onClick={cuentas.recargar}>Reintentar</button></p> : null}
       <div className="adm-barra">
         <label className="adm-buscar"><span className="adm-sr">Buscar unidad</span>
           <input type="search" placeholder="Buscar (piso, unidad, precio…)" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></label>
@@ -141,7 +148,7 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
       ) : null}
 
       <EditorUnidad abierta={editando !== null} unidad={editando === "nueva" ? null : editando} cols={cols} grupos={grupos}
-        estados={estados} onCerrar={() => setEditando(null)}
+        estados={estados} cuenta={cuenta} onCerrar={() => setEditando(null)}
         onGuardar={async (campos) => {
           const nueva = editando === "nueva";
           const u = editando;
@@ -166,9 +173,9 @@ export function TablaUnidades({ desarrollo, onCambio }: Props) {
 // ------------------------------------------------------------------ editor de una unidad
 const OTRO_ESTADO = " otro";
 
-function EditorUnidad({ abierta, unidad, cols, grupos, estados, onCerrar, onGuardar }: {
+function EditorUnidad({ abierta, unidad, cols, grupos, estados, cuenta, onCerrar, onGuardar }: {
   readonly abierta: boolean; readonly unidad: FilaUnidad | null; readonly cols: readonly Columna[];
-  readonly grupos: string[]; readonly estados: string[]; readonly onCerrar: () => void;
+  readonly grupos: string[]; readonly estados: string[]; readonly cuenta: CuentaLista | null; readonly onCerrar: () => void;
   readonly onGuardar: (campos: Record<string, string>) => Promise<void>;
 }) {
   const base = unidad?.campos ?? {};
@@ -197,6 +204,13 @@ function EditorUnidad({ abierta, unidad, cols, grupos, estados, onCerrar, onGuar
   return (
     <Modal titulo={unidad ? "Editar unidad" : "Agregar unidad"} abierta={abierta} onCerrar={onCerrar} ancho={640}>
       <form className="adm-form" onSubmit={enviar}>
+        {cuenta && cuenta.op !== "ninguna" ? (
+          <div className="adm-cl adm-cl-ojo">
+            <div><span className="adm-cl-rot">Cuenta de la lista</span><b className="adm-cl-que">{textoCuenta(cuenta)}</b>
+              {cuenta.nota ? <p className="adm-cl-nota">{cuenta.nota}</p> : null}</div>
+            <CalculadoraLista cuenta={cuenta} onUsar={enColumnas.has("precio") ? (precio) => setValores((v) => ({ ...v, precio })) : undefined} />
+          </div>
+        ) : null}
         <div className="adm-dos">
           <label className="adm-campo"><span>Torre / grupo</span>
             <input type="text" list="adm-grupos" value={valores.grupo ?? ""} onChange={(e) => setValores({ ...valores, grupo: e.target.value })}
