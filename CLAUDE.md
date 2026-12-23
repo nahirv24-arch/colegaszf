@@ -251,6 +251,11 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   borde del menú (`Diseno.tsx`, `.adm-retraer`); retraído quedan solo los íconos (72 px) y las tablas usan hasta 1420 px. Se recuerda
   en la compu (`localStorage`, `zf-panel-menu-retraido`). En el celular no cambia. También se quitó la barrita de desplazamiento
   que aparecía a la derecha de las pestañas (`.adm-pestanas`).
+- **Cuenta de la lista (23/12, en `desarrollo`, falta el OK de Nahir para publicar; sin migración):** algunos constructores no pasan
+  el precio al 100%. Panel → desarrollo → «Unidades»: recuadro con la cuenta de ese desarrollo (dividir / multiplicar por un número,
+  ninguna u otra, más una nota) y calculadora («Precio que dice la lista» → «Precio para cargar», «Copiar»); en «Editar unidad»,
+  «Poner en Precio». Se guarda en `configuracion.cuentas_lista` (privada; la crea el panel la primera vez): `servicioCuentaLista.ts`,
+  `paginas/CuentaDeLista.tsx`, `utilidades/cuentaLista.ts` (pruebas en `scripts/pruebas/cuenta_lista.test.mjs`).
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
