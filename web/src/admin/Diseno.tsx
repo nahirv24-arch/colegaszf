@@ -7,6 +7,12 @@ import { useConfirmar } from "./ui";
 /** El aviso «Entorno de prueba» solo aparece si el panel está conectado al proyecto de prueba de Supabase. */
 const ES_PRUEBA = String(import.meta.env.VITE_SUPABASE_URL ?? "").includes("xwstxvbcfdizrhezulxl");
 
+/** Recuerda en esta computadora si el menú quedó retraído. */
+const CLAVE_MENU = "zf-panel-menu-retraido";
+function leerRetraido(): boolean {
+  try { return localStorage.getItem(CLAVE_MENU) === "1"; } catch { return false; }
+}
+
 const MENU = [
   { a: "/admin", texto: "Dashboard", icono: "M4 13h6V4H4zm0 7h6v-5H4zm10 0h6v-9h-6zm0-16v5h6V4z", fin: true },
   { a: "/admin/desarrollos", texto: "Desarrollos", icono: "M4 21V8l8-5 8 5v13h-6v-6h-4v6z" },
@@ -42,6 +48,12 @@ export function Diseno() {
   const confirmar = useConfirmar();
   const [menuAbierto, setMenuAbierto] = useState(false);
   useEffect(() => { setMenuAbierto(false); }, [loc.pathname]);
+  const [retraido, setRetraido] = useState(leerRetraido);
+  const cambiarRetraido = () => {
+    const nuevo = !retraido;
+    setRetraido(nuevo);
+    try { localStorage.setItem(CLAVE_MENU, nuevo ? "1" : "0"); } catch { /* sin almacenamiento: vale solo por ahora */ }
+  };
 
   const salir = async () => {
     if (!(await confirmar({ titulo: "Cerrar sesión", mensaje: "¿Querés salir del panel en este navegador?", confirmar: "Cerrar sesión" }))) return;
@@ -50,17 +62,21 @@ export function Diseno() {
   };
 
   return (
-    <div className={menuAbierto ? "adm adm-menu-abierto" : "adm"}>
+    <div className={`adm${menuAbierto ? " adm-menu-abierto" : ""}${retraido ? " adm-retraido" : ""}`}>
       <a className="adm-saltar" href="#adm-contenido">Saltar al contenido</a>
       <aside className="adm-lateral" aria-label="Menú del panel">
+        <button type="button" className="adm-retraer" onClick={cambiarRetraido} aria-expanded={!retraido}
+                aria-label={retraido ? "Abrir el menú" : "Retraer el menú"} title={retraido ? "Abrir el menú" : "Retraer el menú"}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
         <div className="adm-marca">
           <img src="/media/general/logo.png" alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />
           <div><b>ZF Propiedades</b><span>Material para colegas</span></div>
         </div>
         <nav>
           {MENU.map((m) => (
-            <NavLink key={m.a} to={m.a} end={"fin" in m} className={({ isActive }) => (isActive ? "activo" : undefined)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.icono} /></svg>{m.texto}
+            <NavLink key={m.a} to={m.a} title={retraido ? m.texto : undefined} end={"fin" in m} className={({ isActive }) => (isActive ? "activo" : undefined)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.icono} /></svg><span className="adm-menu-texto">{m.texto}</span>
             </NavLink>
           ))}
         </nav>

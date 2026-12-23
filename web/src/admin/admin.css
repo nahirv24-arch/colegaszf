@@ -29,6 +29,30 @@ body.adm-body { background: #F4F1EB; }
 .adm-cuenta-acc a, .adm-cuenta-acc button { color: #C8CFD4; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .adm-cuenta-acc a:hover, .adm-cuenta-acc button:hover { color: #fff; }
 
+/* ---------- menú retraído (solo en computadora; en el celular sigue el menú de siempre) ---------- */
+.adm-retraer { display: none; }
+@media (min-width: 901px) {
+  .adm { transition: grid-template-columns .2s ease; }
+  .adm-lateral { z-index: 6; }
+  .adm-retraer { display: grid; place-items: center; position: absolute; right: -14px; top: 82px; width: 28px; height: 28px; padding: 0;
+    border: 1px solid var(--linea); border-radius: 50%; background: #fff; color: var(--tinta); cursor: pointer; box-shadow: 0 2px 6px rgba(26,37,44,.18); }
+  .adm-retraer:hover { color: var(--rojo); border-color: var(--rojo); }
+  .adm-retraer:focus-visible { outline: 2px solid var(--rojo); outline-offset: 2px; }
+  .adm-retraer svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .adm-lateral nav a, .adm-marca div { white-space: nowrap; }
+  .adm-retraido { grid-template-columns: 72px minmax(0, 1fr); }
+  .adm-retraido .adm-retraer svg { transform: rotate(180deg); }
+  .adm-retraido .adm-marca { justify-content: center; padding: 0 8px 24px; min-height: 58px; }
+  .adm-retraido .adm-marca img { height: 28px; }
+  .adm-retraido .adm-marca div, .adm-retraido .adm-cuenta { display: none; }
+  .adm-retraido .adm-menu-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .adm-retraido .adm-lateral nav a { justify-content: center; padding: 13px 3px 13px 0; }
+  .adm-retraido .adm-lateral nav a svg { width: 20px; height: 20px; }
+  /* el lugar que deja el menú lo aprovechan las tablas */
+  .adm-retraido .adm-pagina, .adm-retraido .adm-seccion { max-width: 1420px; }
+}
+@media (prefers-reduced-motion: reduce) { .adm { transition: none; } }
+
 .adm-principal { min-width: 0; display: flex; flex-direction: column; }
 .adm-cabecera { display: flex; align-items: center; gap: 16px; padding: 22px 36px 18px; background: #fff; border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 5; }
 .adm-cabecera h1 { margin: 0; font-weight: 400; font-size: 26px; letter-spacing: -.035em; flex: 1; }
@@ -172,7 +196,7 @@ li.adm-moviendo { background: #fff !important; outline: 2px solid var(--tinta); 
 .adm-ficha-titulo { margin: 8px 0 10px; font-weight: 400; font-size: clamp(28px, 4vw, 40px); letter-spacing: -.04em; line-height: 1.05; }
 .adm-ficha-meta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--humo); }
 .adm-ficha-acc { display: flex; gap: 8px; flex-wrap: wrap; }
-.adm-pestanas { display: flex; gap: 2px; border-bottom: 1px solid var(--linea); overflow-x: auto; }
+.adm-pestanas { display: flex; gap: 2px; padding-bottom: 1px; border-bottom: 1px solid var(--linea); overflow-x: auto; }
 .adm-pestanas a { padding: 11px 16px; text-decoration: none; color: var(--humo); font-size: 14.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .adm-pestanas a:hover { color: var(--tinta); }
 .adm-pestanas a.activo { color: var(--tinta); border-bottom-color: var(--rojo); font-weight: 500; }
