@@ -247,6 +247,10 @@ descargas (individual y ZIP); descarga de fotos en Terceros. Plan completo prese
   `dormitorios` va en `propiedades.detalles` (número o «Monoambiente»; `dormitoriosDe` en `utilidades/comercios.ts`). En la página,
   Terceros muestra Dirección · Barrio · Dormitorios · m²…; «Tipo» sigue solo en el panel (arma los botones Departamentos / Casas
   si hay más de un tipo). Locales no cambia. El CSV acepta «Dormitorios». Se ve al cargar el dato y tocar «Publicar tabla».
+- **Menú del panel retráctil (23/12, en `desarrollo`, falta el OK de Nahir para publicar; sin migración):** botón redondo en el
+  borde del menú (`Diseno.tsx`, `.adm-retraer`); retraído quedan solo los íconos (72 px) y las tablas usan hasta 1420 px. Se recuerda
+  en la compu (`localStorage`, `zf-panel-menu-retraido`). En el celular no cambia. También se quitó la barrita de desplazamiento
+  que aparecía a la derecha de las pestañas (`.adm-pestanas`).
 - **Métricas: detalle de cada colega ordenado (02/12, EN PRODUCCIÓN desde el 02/12 con OK de Nahir; sin migración):**
   `admin/paginas/HistorialColega.tsx` (lo usa `Metricas.tsx`): por día y por visita (corte: 30 min sin actividad),
   resumen arriba de cada visita, color e ícono por tipo, lo repetido junto («×2», varios precios en una línea),
